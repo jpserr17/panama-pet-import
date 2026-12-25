@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://jpserr17.github.io/panama-pet-import/sitemap.xml
+Sitemap: https://panamapetimport.com/sitemap.xml

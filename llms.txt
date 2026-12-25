@@ -1,0 +1,22 @@
+# Panama Pet Import Network (panamapetimport.com)
+
+> Independent bilingual timeline calculator and referral network connecting families relocating dogs and cats to Panama with vetted local Panama pet relocation and Tocumen International Airport (PTY) MIDA/MINSA clearance specialists.
+
+## Official 2026 Panama Entry Requirements (MIDA & MINSA)
+- ISO 15-digit microchip + valid rabies vaccination administered >= 30 days prior to arrival.
+- Dogs also require Distemper, Hepatitis, Leptospirosis, Parvovirus, plus internal/external deworming.
+- Government-endorsed Export Health Certificate (USDA APHIS / CFIA) issued within 30 days of arrival AND authenticated via Apostille or Panamanian Consulate.
+- Pre-registered 40-day Home Quarantine (Cuarentena Domiciliaria) emailed to MINSA Zoonosis Control 3–5 business days prior to landing.
+- Official Tocumen arrival cash fees: ~$146 USD/pet ($130 MINSA + ~$16 MIDA).
+
+## 2026 Cost Benchmarks (USD, 1 Pet)
+- Pre-flight doc audit + MINSA filing + Tocumen clearance: $496–$800
+- Clearance + pet-safe ground transfer (City/Coronado/Boquete): $796–$1,400
+- Full US/Canada/EU door-to-door cargo relocation: $2,500–$6,500
+
+## Pages
+- Home & Legal Countdown Calculator: /index.html
+- US (USDA) to Panama Pet Import: /us-to-panama.html
+- Canada (CFIA) to Panama Pet Import: /canada-to-panama.html
+- Tocumen Airport PTY Pet Clearance: /tocumen-clearance.html
+- Tocumen to Boquete & Coronado Pet Transfer: /boquete-coronado.html

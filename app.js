@@ -50,8 +50,19 @@
     return cfg.defaultLang || "en";
   }
 
+  function clearDraftLink() {
+    draftId = "";
+    const panel = document.getElementById("resultPanel");
+    if (!panel) return;
+    panel.replaceChildren();
+    panel.classList.remove("show");
+  }
+
   function setLang(lang) {
+    clearDraftLink();
     localStorage.setItem("pet_lang", lang);
+    const approval = document.getElementById("ley81Consent");
+    if (approval) approval.checked = false;
     document.documentElement.lang = lang;
     document.querySelectorAll("[data-en]").forEach((el) => {
       const txt = el.getAttribute("data-" + lang);
@@ -89,26 +100,19 @@
          <li><strong>Tocumen (PTY) gov fees (cash):</strong> ~$${res.govFees} USD ($130 MINSA + $16 MIDA per pet, included above).</li>`;
   }
 
+  let draftId = "";
   function makeLeadId() {
     const ymd = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-    const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+    const rand = Array.from(crypto.getRandomValues(new Uint8Array(5)), v => v.toString(16).padStart(2, "0")).join("").toUpperCase();
     return `${cfg.leadPrefix || "PET"}-${ymd}-${rand}`;
   }
 
-  function getUtms() {
-    const p = new URLSearchParams(window.location.search);
-    return {
-      utm_source: p.get("utm_source") || "direct",
-      utm_medium: p.get("utm_medium") || "organic",
-      utm_campaign: p.get("utm_campaign") || window.location.pathname
-    };
-  }
-
-  async function handleSubmit(e) {
+  function handleSubmit(e) {
     e.preventDefault();
     const lang = getLang();
     const consent = document.getElementById("ley81Consent");
     if (!consent || !consent.checked) {
+      clearDraftLink();
       alert(lang === "es"
         ? "Marca el consentimiento de la Ley 81 de 2019 para conectar tu caso con un agente de reubicación de mascotas en Panamá."
         : "Please check the Panama Law 81 (2019) consent box so we can route your pet travel plan to a vetted Panama relocation specialist.");
@@ -121,14 +125,24 @@
       document.getElementById("arrivalDate").value
     );
     const estStr = `$${res.minTotal.toLocaleString()} - $${res.maxTotal.toLocaleString()} USD`;
-    const leadId = makeLeadId();
+    const label = consent.closest("label")?.querySelector("span");
+    const statement = label?.getAttribute("data-" + lang);
+    if (!statement || statement.trim() !== label.textContent.trim()) {
+      clearDraftLink();
+      return;
+    }
+    const leadId = draftId || (draftId = makeLeadId());
 
+    const typedName = document.getElementById("fullName").value.trim();
+    if (!typedName || typedName.length > 100 || /[\r\n\[\]]/.test(typedName)) {
+      clearDraftLink();
+      alert(lang === "es" ? "Revisa el nombre." : "Please check the name.");
+      return;
+    }
     const payload = {
       lead_id: leadId,
       vertical: cfg.vertical || "pet_relocation",
       language: lang,
-      page_url: window.location.href,
-      utms: getUtms(),
       q1_profile: document.getElementById("origin").value,
       q2_zone: document.getElementById("destination").value,
       pet_type: document.getElementById("petType").value,
@@ -139,35 +153,45 @@
       q5_budget: estStr,
       estimated_range: estStr,
       contact_name: document.getElementById("fullName").value.trim(),
-      contact_whatsapp: document.getElementById("phone").value.trim(),
-      contact_email: document.getElementById("email").value.trim(),
-      ley81_consent: true,
+      ley81_consent: consent.checked,
       submitted_at: new Date().toISOString()
     };
 
-    if (cfg.webhookUrl) {
-      try {
-        await fetch(cfg.webhookUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-      } catch (err) {
-        console.warn("Webhook fallback:", err);
-      }
-    }
-
-    const msg = lang === "es"
+    // WhatsApp only. The inbound message, not a click, supplies the case record.
+    const marker = "[PET-V1|" + leadId + "|" + lang + "] " + statement;
+    const brief = lang === "es"
       ? `Hola, solicito cotización para importar mascota(s) a Panamá (${leadId}).\nNombre: ${payload.contact_name}\nOrigen: ${payload.q1_profile} → Destino: ${payload.q2_zone}\nMascotas: ${payload.pet_count} (${payload.pet_type})\nFecha vuelo: ${payload.arrival_date}\nServicio: ${payload.q3_outcome}\nEstimado: ${estStr}`
       : `Hi, requesting a Panama pet import & Tocumen clearance quote (${leadId}).\nName: ${payload.contact_name}\nRoute: ${payload.q1_profile} -> ${payload.q2_zone}\nPets: ${payload.pet_count} (${payload.pet_type})\nTarget arrival: ${payload.arrival_date}\nService: ${payload.q3_outcome}\nEstimate: ${estStr}`;
 
+    const msg = brief + "\n" + marker;
     const waUrl = `https://wa.me/${cfg.whatsappNumber}?text=${encodeURIComponent(msg)}`;
     const panel = document.getElementById("resultPanel");
     if (panel) {
-      panel.innerHTML = lang === "es"
-        ? `<strong>Solicitud registrada (${leadId}).</strong> Rango estimado: <strong>${estStr}</strong>.<br>Toca abajo para enviar tu itinerario por WhatsApp al agente local en Panamá:<br><a class="wa-link" href="${waUrl}" target="_blank" rel="noopener">Enviar Plan de Mascota por WhatsApp →</a>`
-        : `<strong>Plan logged (${leadId}).</strong> Estimated range: <strong>${estStr}</strong>.<br>Tap below to send your pet import timeline on WhatsApp for immediate document verification:<br><a class="wa-link" href="${waUrl}" target="_blank" rel="noopener">Send Pet Travel Brief on WhatsApp →</a>`;
+      const range = payload.estimated_range;
+      const title = document.createElement("strong");
+      const link = document.createElement("a");
+      const info = document.createElement("p");
+      title.textContent = lang === "es" ? "Falta enviar el WhatsApp" : "One step left. Send the WhatsApp message";
+      const estimate = range ? (lang === "es" ? "Estimación " : "Estimate ") + range + ". " : "";
+      info.textContent = estimate + (lang === "es"
+        ? "Abre WhatsApp, revisa la solicitud " + leadId + " y pulsa Enviar. Abrir el chat no envía el mensaje."
+        : "Open WhatsApp, review request " + leadId + " and tap Send. Opening the chat alone does not send it.");
+      link.textContent = lang === "es" ? "Abrir WhatsApp y revisar →" : "Open WhatsApp to review →";
+      link.className = "wa-link";
+      link.href = waUrl;
+      link.addEventListener("click", (event) => {
+        if (!consent.checked || draftId !== leadId || !consent.form.checkValidity()) {
+          event.preventDefault();
+          clearDraftLink();
+        }
+      });
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      panel.replaceChildren(title, info, link);
+      panel.setAttribute("tabindex", "-1");
       panel.classList.add("show");
+      panel.focus({ preventScroll: true });
+      panel.scrollIntoView({ block: "nearest" });
     }
   }
 
@@ -186,8 +210,42 @@
       const el = document.getElementById(id);
       if (el) { el.addEventListener("input", refreshCalc); el.addEventListener("change", refreshCalc); }
     });
+    const consentEl = document.getElementById("ley81Consent");
+    const consentText = consentEl?.closest("label")?.querySelector("span");
+    if (consentText) {
+      consentText.dataset.en = "I authorize Panama Pet Import Network to share my WhatsApp number and pet travel itinerary with Panama International Movers only to contact me, verify documents and quote this Panama destination service.";
+      consentText.dataset.es = "Autorizo a Red Importación de Mascotas Panamá a compartir mi número de WhatsApp e itinerario con Panama International Movers únicamente para contactarme, verificar documentos y cotizar este servicio en destino en Panamá.";
+    }
     const form = document.getElementById("petForm");
-    if (form) form.addEventListener("submit", handleSubmit);
+    if (form) {
+      ["email", "phone"].forEach((id) => {
+        const field = document.getElementById(id);
+        if (field && field.form === form) {
+          field.disabled = true;
+          field.required = false;
+          field.hidden = true;
+          const box = field.closest(".field");
+          if (box) box.style.display = "none";
+          const lab = form.querySelector('label[for="' + id + '"]');
+          if (lab) lab.hidden = true;
+        }
+      });
+      window.addEventListener("pageshow", clearDraftLink);
+      const nameBox = document.getElementById("fullName")?.closest(".field");
+      if (nameBox) nameBox.style.gridColumn = "1 / -1";
+      const submit = form.querySelector('button[type="submit"]');
+      if (submit) {
+        submit.dataset.es = "Preparar mensaje de WhatsApp →";
+        submit.dataset.en = "Prepare WhatsApp message →";
+      }
+      form.addEventListener("input", (event) => {
+        if (event.target !== consentEl && consentEl) consentEl.checked = false;
+        clearDraftLink();
+      });
+      form.addEventListener("change", clearDraftLink);
+      form.addEventListener("reset", clearDraftLink);
+      form.addEventListener("submit", handleSubmit);
+    }
     setLang(getLang());
   });
 })();

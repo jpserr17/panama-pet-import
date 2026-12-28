@@ -128,10 +128,39 @@ a.quote-jump:hover {background:#d2e8ed}
     panel.classList.remove("show");
   }
 
-  function setLang(lang) {
+  // Language is the only shareable option. Never copy arbitrary query data.
+  let renderedSearch;
+  function linkLanguage() {
+    if (location.search === "?lang=es") return "es";
+    if (location.search === "?lang=en") return "en";
+    return "";
+  }
+  function syncLanguageLinks(lang, selected) {
+    const suffix = selected || linkLanguage() || lang !== cfg.defaultLang ? "?lang=" + lang : "";
+    const pages = ["/", "us-to-panama.html", "canada-to-panama.html", "tocumen-clearance.html", "boquete-coronado.html"];
+    for (const a of document.querySelectorAll("a.brand, .zone-chips a, footer a")) {
+      const page = (a.getAttribute("href") || "").split("?")[0];
+      if (pages.includes(page)) a.setAttribute("href", page + suffix);
+    }
+    // The canonical tag always stays query-free. No request or redirect.
+    try {
+      const page = new URL(document.querySelector('link[rel="canonical"]').href).pathname;
+      const aliases = page === "/" ? ["/", "/index", "/index.html"] : [page, page.slice(0, -5)];
+      if (!aliases.includes(location.pathname)) return;
+      const hash = ["#rules", "#pricing", "#routes", "#faq", "#calculator"].includes(location.hash) ? location.hash : "";
+      if (suffix !== location.search || hash !== location.hash) {
+        history.replaceState(history.state, "", page + suffix + hash);
+      }
+    } catch (_) { /* Sharing via the internal links still works without history access. */ }
+  }
+
+  function setLang(lang, selected = false) {
+    if (lang !== "es" && lang !== "en") return;
+    syncLanguageLinks(lang, selected);
+    renderedSearch = location.search;
     clearDraftLink();
     language = lang;
-    try { localStorage.setItem("pet_lang", lang); } catch (_) { /* Optional. */ }
+    if (selected) try { localStorage.setItem("pet_lang", lang); } catch (_) { /* Optional. */ }
     const approval = document.getElementById("ley81Consent");
     if (approval) approval.checked = false;
     document.documentElement.lang = lang;
@@ -448,7 +477,7 @@ a.quote-jump:hover {background:#d2e8ed}
 
   document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll(".lang-toggle button").forEach((b) =>
-      b.addEventListener("click", () => setLang(b.getAttribute("data-lang-btn")))
+      b.addEventListener("click", () => setLang(b.getAttribute("data-lang-btn"), true))
     );
     const dEl = document.getElementById("arrivalDate");
     if (dEl) {
@@ -525,7 +554,14 @@ a.quote-jump:hover {background:#d2e8ed}
       form.addEventListener("submit", handleSubmit);
       supportDepartures(form, origEl, defOrigin);
     }
-    setLang(getLang());
+    setLang(linkLanguage() || getLang());
+    window.addEventListener("popstate", () => {
+      // A fragment jump does not change language, including when history is blocked.
+      if (location.search === renderedSearch) return;
+      renderedSearch = location.search;
+      const restored = linkLanguage() || cfg.defaultLang;
+      if (restored !== getLang()) setLang(restored);
+    });
     const fallback = document.getElementById("quote-unavailable");
     if (fallback && form) {
       syncDeparture();

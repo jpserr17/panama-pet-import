@@ -1,5 +1,6 @@
 (function () {
   const cfg = window.LEADGEN_CONFIG || {};
+  if (cfg.leadPrefix !== "PET" || !/^[1-9][0-9]{7,14}$/.test(cfg.whatsappNumber) || !["es","en"].includes(cfg.defaultLang) || cfg.webhookUrl) return;
 
   function addDays(dateStr, delta) {
     const d = dateStr ? new Date(dateStr + "T12:00:00Z") : new Date(Date.now() - 5 * 3600000);
@@ -142,6 +143,7 @@ a.quote-jump:hover {background:#d2e8ed}
       btn.setAttribute("aria-pressed", String(btn.dataset.langBtn === lang));
     });
     refreshCalc();
+    syncDeparture();
   }
 
   function refreshCalc() {
@@ -178,8 +180,129 @@ a.quote-jump:hover {background:#d2e8ed}
     return `${cfg.leadPrefix || "PET"}-${ymd}-${rand}`;
   }
 
+  const departureKey = "Exporting OUT of Panama (MIDA SITERPA)";
+  let syncDeparture = () => {};
+  function supportDepartures(form, origin, homeOrigin) {
+    if (!origin) return;
+    const choice = Array.from(origin.options).find(o => o.value === departureKey) || new Option("", departureKey);
+    choice.dataset.es = "Salida de Panamá · consultar por separado";
+    choice.dataset.en = "Leaving Panama · ask for a separate review";
+    if (!choice.parentNode) origin.add(choice);
+    const row = origin.labels?.[0];
+    if (row) {
+      row.dataset.es = "1. Origen del viaje";
+      row.dataset.en = "1. Starting point";
+    }
+    const section = document.createElement("section");
+    section.id = "departure-review";
+    section.hidden = true;
+    const make = (tag, text, spanish) => {
+      const el = document.createElement(tag);
+      el.dataset.en = text;
+      el.dataset.es = spanish;
+      return el;
+    };
+    const title = make("h3","Leaving Panama with a pet","Viajar con una mascota desde Panamá");
+    const note = make("p","The arrival calculator does not apply. Ask for a manual review on this WhatsApp line. No price or availability is confirmed.",
+      "La calculadora de llegada no aplica. Puedes pedir una revisión manual en este WhatsApp. La disponibilidad y el precio están por confirmar.");
+    const label = document.createElement("label");
+    label.className = "consent-row";
+    const check = document.createElement("input");
+    check.type = "checkbox";
+    check.id = "review-confirm";
+    const text = make("span","I want a reply on this WhatsApp line. I do not authorize sharing my details with third parties.",
+      "Quiero recibir la respuesta en este WhatsApp. No autorizo compartir mis datos con terceros.");
+    label.append(check,text);
+    const prepare = make("button","Prepare review request","Preparar consulta de salida");
+    prepare.type = "button";
+    prepare.className = "btn-primary";
+    prepare.id = "review-start";
+    const back = make("button","Return to arrivals","Volver a llegadas a Panamá");
+    back.type = "button";
+    back.id = "review-return";
+    back.style.cssText = "display:block;margin:12px auto;min-height:44px;padding:10px;color:#163659;background:white;border:1px solid currentColor;border-radius:8px;cursor:pointer";
+    const preview = document.createElement("div");
+    preview.setAttribute("role","status");
+    preview.className = "result-panel";
+    section.append(title,note,label,prepare,preview,back);
+    form.after(section);
+    const intro = [form.closest(".card").querySelector("h2"),form.closest(".card").querySelector(".sub")];
+    const active = () => origin.value === departureKey;
+    let ref = "";
+    function reset() {
+      ref = "";
+      check.checked = false;
+      prepare.disabled = true;
+      preview.classList.remove("show");
+      preview.replaceChildren();
+    }
+    syncDeparture = () => {
+      reset();
+      const useReview = active();
+      section.hidden = !useReview;
+      form.hidden = useReview;
+      for (const el of intro) if (el) el.hidden = useReview;
+      if (useReview) {
+        clearDraftLink();
+        document.getElementById("ley81Consent").checked = false;
+      }
+    };
+    check.addEventListener("input", () => {
+      if (!check.checked || !active()) reset();
+      else prepare.disabled = false;
+    });
+    check.addEventListener("change", () => { if (!check.checked) reset(); });
+    prepare.addEventListener("click", () => {
+      if (!active() || !check.checked || section.hidden) { reset(); return; }
+      const language = getLang(), es = language === "es", number = cfg.whatsappNumber;
+      if (!/^[1-9][0-9]{7,14}$/.test(number) || text.textContent !== text.dataset[language]) { reset(); return; }
+      const id = ref || (ref = makeLeadId());
+      const msg = (es ? "Solicito revisión manual para viajar con mi mascota desde Panamá" :
+        "Please review a request to travel with my pet from Panama") + " (" + id + ").\n" + text.textContent;
+      const copy = document.createElement("p");
+      copy.textContent = msg;
+      const reminder = document.createElement("strong");
+      reminder.textContent = es ? "Falta enviar el mensaje en WhatsApp" : "You still need to send this message in WhatsApp";
+      const link = document.createElement("a");
+      link.rel = "noopener noreferrer";
+      link.target = "_blank";
+      link.className = "wa-link";
+      link.href = "https://wa.me/" + number + "?text=" + encodeURIComponent(msg);
+      link.textContent = es ? "Revisar en WhatsApp →" : "Review in WhatsApp →";
+      const validate = event => {
+        if (!active() || !check.checked || section.hidden || id !== ref || language !== getLang() || cfg.whatsappNumber !== number) {
+          event.preventDefault();
+          link.removeAttribute("href");
+          reset();
+        }
+      };
+      link.addEventListener("click",validate);
+      link.addEventListener("auxclick",validate);
+      preview.replaceChildren(reminder,copy,link);
+      preview.classList.add("show");
+      preview.scrollIntoView({block:"nearest"});
+    });
+    origin.addEventListener("input", syncDeparture);
+    origin.addEventListener("change", () => {
+      syncDeparture();
+      if (active()) {
+        title.tabIndex = -1;
+        title.focus({preventScroll:true});
+        section.scrollIntoView({block:"nearest"});
+      }
+    });
+    form.addEventListener("reset", () => {reset();queueMicrotask(syncDeparture);});
+    window.addEventListener("pageshow",syncDeparture);
+    back.addEventListener("click", () => {
+      origin.value = homeOrigin;
+      origin.dispatchEvent(new Event("change",{bubbles:true}));
+      origin.focus();
+    });
+  }
+
   function handleSubmit(e) {
     e.preventDefault();
+    if (document.getElementById("origin").value === departureKey || document.getElementById("petForm").hidden) { syncDeparture(); return; }
     const lang = getLang();
     const consent = document.getElementById("ley81Consent");
     if (!consent || !consent.checked) {
@@ -226,7 +349,6 @@ a.quote-jump:hover {background:#d2e8ed}
       pet_count: res.petCount,
       arrival_date: res.arrivalDate,
       q3_outcome: document.getElementById("serviceTier").value,
-      q4_blocker: document.getElementById("blocker").value,
       q5_budget: estStr,
       estimated_range: estStr,
       contact_name: document.getElementById("fullName").value.trim(),
@@ -281,9 +403,9 @@ a.quote-jump:hover {background:#d2e8ed}
       dEl.min = addDays("", 0);
       if (!dEl.value) dEl.value = addDays("", 45);
     }
-    const route = location.pathname.split("/").pop();
-    if (route === "tocumen-clearance.html") document.getElementById("serviceTier").value = "tocumen_clearance";
-    if (route === "boquete-coronado.html") {
+    const route = location.pathname.split("/").pop().replace(/\.html$/, "");
+    if (route === "tocumen-clearance") document.getElementById("serviceTier").value = "tocumen_clearance";
+    if (route === "boquete-coronado") {
       // Both destinations are offered. Ask rather than inserting Panama City.
       const dest = document.getElementById("destination");
       const pick = new Option("Boquete / Coronado…", "", true, true);
@@ -342,7 +464,13 @@ a.quote-jump:hover {background:#d2e8ed}
       });
       form.addEventListener("reset", clearDraftLink);
       form.addEventListener("submit", handleSubmit);
+      supportDepartures(form, origEl, defOrigin);
     }
     setLang(getLang());
+    const fallback = document.getElementById("quote-unavailable");
+    if (fallback && form) {
+      syncDeparture();
+      fallback.hidden = true;
+    }
   });
 })();

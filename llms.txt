@@ -15,7 +15,7 @@
 - Full US/Canada/EU door-to-door cargo relocation: $2,500–$6,500
 
 ## Pages
-- Home & Legal Countdown Calculator: /index.html
+- Home & Legal Countdown Calculator: /
 - US (USDA) to Panama Pet Import: /us-to-panama.html
 - Canada (CFIA) to Panama Pet Import: /canada-to-panama.html
 - Tocumen Airport PTY Pet Clearance: /tocumen-clearance.html

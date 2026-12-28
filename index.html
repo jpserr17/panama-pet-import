@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Bring Dogs &amp; Cats to Panama (2026) | MIDA/MINSA Timeline Calculator &amp; Tocumen Clearance</title>
   <meta name="description" content="Calculate your exact 2026 Panama pet import deadlines (USDA/CFIA health cert, apostille, MINSA 40-day home quarantine, Tocumen PTY fees) and match with vetted Panama pet relocation specialists." />
+  <link rel="canonical" href="https://panamapetimport.com/" />
   <link rel="stylesheet" href="styles.css" />
   <script type="application/ld+json">
   {
@@ -50,7 +51,7 @@
 <body data-default-origin="United States (USDA APHIS)">
   <header>
     <div class="container nav-row">
-      <a class="brand" href="index.html">
+      <a class="brand" href="/">
         <span class="brand-badge">🐾</span>
         <span data-en="Panama Pet Import Network" data-es="Red Importación de Mascotas Panamá">Panama Pet Import Network</span>
       </a>
@@ -106,26 +107,26 @@
           <h2 data-en="Panama Pet Import Timeline &amp; Cost Calculator" data-es="Calculadora de Fechas y Costos de Importación">Panama Pet Import Timeline &amp; Cost Calculator</h2>
           <p class="sub" data-en="Instant MIDA/MINSA deadlines + direct match with a vetted Panama relocation agent." data-es="Fechas límite MIDA/MINSA al instante + conexión directa con agente local en Panamá.">Instant MIDA/MINSA deadlines + direct match with a vetted Panama relocation agent.</p>
 
-          <form id="petForm">
+          <p id="quote-unavailable" role="status"><span lang="en">If the form does not load, enable JavaScript and reload this page. No request has been sent.</span><br><span lang="es">Si el formulario no carga, activa JavaScript y vuelve a cargar la página. No has enviado ninguna solicitud.</span></p>
+          <form hidden id="petForm">
             <div class="two-col">
               <div class="field">
-                <label for="origin" data-en="1. Traveling From" data-es="1. País de Origen">1. Traveling From</label>
+                <label for="origin" data-en="1. Travel to Panama from" data-es="1. Viaje a Panamá desde">1. Travel to Panama from</label>
                 <select id="origin" required>
-                  <option value="United States (USDA APHIS)">United States (USDA APHIS)</option>
-                  <option value="Canada (CFIA)">Canada (CFIA)</option>
-                  <option value="Europe / UK">Europe / UK</option>
-                  <option value="Latin America">Latin America</option>
-                  <option value="Exporting OUT of Panama (MIDA SITERPA)">Exporting OUT of Panama</option>
+                  <option value="United States (USDA APHIS)" data-es="Estados Unidos (USDA APHIS)" data-en="United States (USDA APHIS)">United States (USDA APHIS)</option>
+                  <option value="Canada (CFIA)" data-es="Canadá (CFIA)" data-en="Canada (CFIA)">Canada (CFIA)</option>
+                  <option value="Europe / UK" data-es="Europa / Reino Unido" data-en="Europe / UK">Europe / UK</option>
+                  <option value="Latin America" data-es="América Latina" data-en="Latin America">Latin America</option>
                 </select>
               </div>
               <div class="field">
                 <label for="destination" data-en="2. Destination in Panama" data-es="2. Destino en Panamá">2. Destination in Panama</label>
                 <select id="destination" required>
-                  <option value="Panama City / Tocumen PTY">Panama City / Metro</option>
-                  <option value="Coronado / Pacific Beaches">Coronado / Pacific Beaches</option>
-                  <option value="Boquete / Chiriquí">Boquete / Chiriquí</option>
-                  <option value="Pedasí / Playa Venao / Azuero">Pedasí / Playa Venao / Azuero</option>
-                  <option value="Bocas del Toro / Other">Bocas del Toro / Other</option>
+                  <option value="Panama City / Tocumen PTY" data-es="Ciudad de Panamá / Área metropolitana" data-en="Panama City / Metro">Panama City / Metro</option>
+                  <option value="Coronado / Pacific Beaches" data-es="Coronado / Playas del Pacífico" data-en="Coronado / Pacific Beaches">Coronado / Pacific Beaches</option>
+                  <option value="Boquete / Chiriquí" data-es="Boquete / Chiriquí" data-en="Boquete / Chiriquí">Boquete / Chiriquí</option>
+                  <option value="Pedasí / Playa Venao / Azuero" data-es="Pedasí / Playa Venao / Azuero" data-en="Pedasí / Playa Venao / Azuero">Pedasí / Playa Venao / Azuero</option>
+                  <option value="Bocas del Toro / Other" data-es="Bocas del Toro / Otro" data-en="Bocas del Toro / Other">Bocas del Toro / Other</option>
                 </select>
               </div>
             </div>
@@ -134,10 +135,10 @@
               <div class="field">
                 <label for="petType" data-en="Pet Type &amp; Travel Mode" data-es="Tipo de Mascota / Viaje">Pet Type &amp; Travel Mode</label>
                 <select id="petType" required>
-                  <option value="Dog (In-Cabin / Small)">Dog (In-Cabin)</option>
-                  <option value="Dog (Cargo / Large Breed)" selected>Dog (Cargo / Large Breed)</option>
-                  <option value="Cat (In-Cabin or Cargo)">Cat</option>
-                  <option value="Multiple Pets (Dogs &amp; Cats)">Multiple Pets (Dogs &amp; Cats)</option>
+                  <option value="Dog (In-Cabin / Small)" data-es="Perro en cabina" data-en="Dog (In-Cabin)">Dog (In-Cabin)</option>
+                  <option value="Dog (Cargo / Large Breed)" selected data-es="Perro en bodega o de raza grande" data-en="Dog (Cargo / Large Breed)">Dog (Cargo / Large Breed)</option>
+                  <option value="Cat (In-Cabin or Cargo)" data-es="Gato" data-en="Cat">Cat</option>
+                  <option value="Multiple Pets (Dogs &amp; Cats)" data-es="Varias mascotas (perros y gatos)" data-en="Multiple Pets (Dogs &amp; Cats)">Multiple Pets (Dogs &amp; Cats)</option>
                 </select>
               </div>
               <div class="field">
@@ -154,23 +155,14 @@
               <div class="field">
                 <label for="serviceTier" data-en="4. Level of Help Needed" data-es="4. Nivel de Asistencia">4. Level of Help Needed</label>
                 <select id="serviceTier" required>
-                  <option value="tocumen_clearance">Document Audit + MINSA Filing + Tocumen PTY Clearance</option>
-                  <option value="clearance_and_transfer" selected>PTY Clearance + Ground Transfer (City/Coronado/Boquete)</option>
-                  <option value="full_door_to_door">Full Door-to-Door Relocation (Flights + IATA Crate + Customs)</option>
+                  <option value="tocumen_clearance" data-es="Revisión de documentos, trámite MINSA y despacho en Tocumen" data-en="Document Audit + MINSA Filing + Tocumen PTY Clearance">Document Audit + MINSA Filing + Tocumen PTY Clearance</option>
+                  <option value="clearance_and_transfer" selected data-es="Despacho en Tocumen y traslado terrestre" data-en="PTY Clearance + Ground Transfer (City/Coronado/Boquete)">PTY Clearance + Ground Transfer (City/Coronado/Boquete)</option>
+                  <option value="full_door_to_door" data-es="Traslado puerta a puerta con vuelo, jaula y aduana" data-en="Full Door-to-Door Relocation (Flights + IATA Crate + Customs)">Full Door-to-Door Relocation (Flights + IATA Crate + Customs)</option>
                 </select>
               </div>
             </div>
 
-            <div class="field">
-              <label for="blocker" data-en="5. Biggest concern right now?" data-es="5. ¿Cuál es tu mayor preocupación?">5. Biggest concern right now?</label>
-              <select id="blocker" required>
-                <option value="USDA/CFIA + Apostille timing before flight">USDA/CFIA + Apostille timing before flight</option>
-                <option value="Large dog airline embargo / cargo routing to PTY">Large dog cargo / airline breed &amp; heat rules</option>
-                <option value="Clearing Tocumen MIDA/MINSA smoothly with zero kennel stay">Smooth Tocumen MIDA/MINSA clearance (Home Quarantine)</option>
-                <option value="Getting pet from Tocumen to Boquete / Coronado / Pedasí">Safe transport from Tocumen to Boquete / Coronado</option>
-              </select>
-            </div>
-
+            <input id="blocker" type="hidden" value="" disabled />
             <div class="timeline-box">
               <div class="tl-top">
                 <span class="tl-label" data-en="Your 2026 Legal Countdown &amp; Est. Budget" data-es="Tu Cronograma Legal 2026 y Costo Estimado">Your 2026 Legal Countdown &amp; Est. Budget</span>
@@ -186,13 +178,13 @@
               </div>
               <div class="field">
                 <label for="phone" data-en="WhatsApp / Phone" data-es="WhatsApp / Teléfono">WhatsApp / Phone</label>
-                <input id="phone" type="tel" required placeholder="+1 / +507..." />
+                <input id="phone" disabled hidden type="tel" required placeholder="+1 / +507..." />
               </div>
             </div>
 
             <div class="field">
               <label for="email" data-en="Email" data-es="Correo Electrónico">Email</label>
-              <input id="email" type="email" required placeholder="you@email.com" />
+              <input id="email" disabled hidden type="email" required placeholder="you@email.com" />
             </div>
 
             <label class="consent-row">
@@ -301,6 +293,21 @@
   </footer>
 
   <script src="config.js"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=20261228r1"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const note = document.getElementById("quote-unavailable");
+      if (!note || note.hidden) return;
+      const cfg = window.LEADGEN_CONFIG;
+      const form = document.querySelector("form");
+      if (cfg && cfg.leadPrefix === "PET" && /^[1-9][0-9]{7,14}$/.test(cfg.whatsappNumber) &&
+          ["es","en"].includes(cfg.defaultLang) && !cfg.webhookUrl && form && document.querySelector(".hero .quote-jump") &&
+          form.querySelector('button[type="submit"]')?.dataset.en === "Prepare WhatsApp message →" &&
+          form.querySelector("#ley81Consent")?.required && form.querySelector(".consent-row span")?.textContent.includes("WhatsApp")) {
+        form.hidden = false;
+        note.hidden = true;
+      }
+    });
+  </script>
 </body>
 </html>

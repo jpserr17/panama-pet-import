@@ -77,3 +77,15 @@ footer { background: #0f172a; color: #94a3b8; padding: 36px 0; font-size: 0.85re
 footer a { color: #e2e8f0; text-decoration: none; }
 .footer-grid { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
 @media (max-width: 880px) { .hero-grid, .grid-3, .two-col { grid-template-columns: 1fr; } .nav-links { display: none; } }
+
+.zone-chips[id], section.band[id] {scroll-margin-top:max(96px, 6rem)}
+.tl-list a,.info-card a,.sec-head a{color:#164f9a;text-underline-offset:3px}
+.info-card a {display:inline-block;margin:8px 12px 0 0;font-weight:650}
+.route-guide .info-card {display:flex;flex-direction:column;align-items:start}
+.guide-cost {font-weight:760;font-size:1.2rem;color:var(--ok-ink);margin-bottom:6px}
+#tlList {font-size:.9rem}
+details.faq summary {list-style:revert}
+.hero h1 {text-wrap:balance}
+.info-card, .grid-3>* {min-width:0;overflow-wrap:anywhere}
+@media (max-width:540px){section.band{padding:34px 0}.trust-pills {grid-template-columns:1fr 1fr} .trust-pill {padding:9px}}
+@media (max-width:355px){.trust-pills {grid-template-columns:1fr}}

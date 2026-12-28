@@ -8,9 +8,14 @@
     return d.toISOString().slice(0, 10);
   }
 
+  function reviewDay(arrival) {
+    const day = new Date(arrival+"T12:00:00Z").getUTCDay();
+    return addDays(arrival, -(day===6 ? 15 : day===0 ? 16 : 14));
+  }
+
   function calculatePetImport(petCount, serviceTier, arrivalDateStr) {
     const n = Math.max(1, Math.min(8, Number(petCount) || 1));
-    // Official Tocumen arrival cash fees: $130 MINSA home quarantine + ~$16 MIDA per pet
+    // Existing planning allowance. Fees require separate confirmation.
     const govFees = n * 146;
 
     let minAgency = 450;
@@ -29,16 +34,16 @@
       maxAgency = 1250 + (n - 1) * 250;
     }
 
-    const baseDate = arrivalDateStr || addDays("", 45);
+    // Never make up an arrival date. This reminder is for planning, not a filing deadline.
+    const baseDate = /^\d{4}-\d{2}-\d{2}$/.test(arrivalDateStr || "") &&
+      Number.isFinite(Date.parse(arrivalDateStr+"T12:00:00Z")) &&
+      addDays(arrivalDateStr, 0) === arrivalDateStr ? arrivalDateStr : "";
     return {
       petCount: n,
       govFees,
       minTotal: minAgency + govFees,
       maxTotal: maxAgency + govFees,
-      rabiesDeadline: addDays(baseDate, -30),
-      healthCertEarliest: addDays(baseDate, -28),
-      minsaEmailStart: addDays(baseDate, -7),
-      minsaEmailEnd: addDays(baseDate, -4),
+      reviewDate: baseDate ? reviewDay(baseDate) : "",
       arrivalDate: baseDate
     };
   }
@@ -130,6 +135,9 @@ a.quote-jump:hover {background:#d2e8ed}
     const approval = document.getElementById("ley81Consent");
     if (approval) approval.checked = false;
     document.documentElement.lang = lang;
+    const meta = document.querySelector('meta[name="description"]');
+    if (meta?.getAttribute("data-meta-"+lang)) meta.content = meta.getAttribute("data-meta-"+lang);
+    document.querySelector(".lang-toggle")?.setAttribute("aria-label", lang==="es" ? "Idioma" : "Language");
     document.querySelectorAll("[data-en]").forEach((el) => {
       const txt = el.getAttribute("data-" + lang);
       if (txt !== null) el.textContent = txt;
@@ -151,21 +159,52 @@ a.quote-jump:hover {background:#d2e8ed}
     const tierEl = document.getElementById("serviceTier");
     const dateEl = document.getElementById("arrivalDate");
     if (!countEl || !tierEl || !dateEl) return;
-
-    const lang = getLang();
+    const es = getLang() === "es";
+    const today = addDays("", 0);
+    dateEl.min = today;
+    const list = document.getElementById("tlList");
+    const price = document.getElementById("tlPrice");
+    const fmt = n => n.toLocaleString("en-US");
+    list.replaceChildren();
+    const bullet = (text) => {
+      const el = document.createElement("li");
+      el.textContent = text;
+      list.append(el);
+    };
+    if (!countEl.validity.valid || !tierEl.value) {
+      price.textContent = "—";
+      bullet(es ? "Indica entre 1 y 8 mascotas y elige un servicio." : "Choose a service and enter 1 to 8 pets.");
+      return;
+    }
     const res = calculatePetImport(countEl.value, tierEl.value, dateEl.value);
-
-    document.getElementById("tlPrice").textContent = `$${res.minTotal.toLocaleString()} – $${res.maxTotal.toLocaleString()} USD`;
-    const ul = document.getElementById("tlList");
-    ul.innerHTML = lang === "es"
-      ? `<li><strong>Vacuna rabia:</strong> antes del <strong>${res.rabiesDeadline}</strong> (mín. 30 días previos).</li>
-         <li><strong>Certificado zoosanitario + Apostilla:</strong> emitir a partir del <strong>${res.healthCertEarliest}</strong> (máx. 30 días antes).</li>
-         <li><strong>Pre-registro Cuarentena Domiciliaria MINSA:</strong> enviar entre <strong>${res.minsaEmailStart} y ${res.minsaEmailEnd}</strong>.</li>
-         <li><strong>Tasas en Tocumen (efectivo):</strong> ~$${res.govFees} USD ($130 MINSA + $16 MIDA por mascota).</li>`
-      : `<li><strong>Rabies vaccine cutoff:</strong> on or before <strong>${res.rabiesDeadline}</strong> (≥30 days pre-arrival).</li>
-         <li><strong>USDA/CFIA Health Cert + Apostille window:</strong> issue after <strong>${res.healthCertEarliest}</strong> (valid ≤30 days).</li>
-         <li><strong>MINSA Home Quarantine email filing:</strong> submit between <strong>${res.minsaEmailStart} and ${res.minsaEmailEnd}</strong>.</li>
-         <li><strong>Tocumen (PTY) gov fees (cash):</strong> ~$${res.govFees} USD ($130 MINSA + $16 MIDA per pet, included above).</li>`;
+    price.textContent = "$" + fmt(res.minTotal) + " – $" + fmt(res.maxTotal) + " USD";
+    const calendar = d => new Intl.DateTimeFormat(es ? "es-PA" : "en-US",
+      {weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}).format(new Date(d+"T12:00:00Z"));
+    if (!res.arrivalDate || !dateEl.validity.valid || res.arrivalDate < today) {
+      bullet(es ? "Elige la fecha prevista de llegada a Panamá para ver tu calendario." :
+        "Choose your expected arrival date in Panama to see your timeline.");
+    } else {
+      const days = (Date.parse(res.arrivalDate) - Date.parse(today)) / 86400000;
+      const count = days === 0 ? (es ? "hoy" : "today") : days === 1 ? (es ? "mañana" : "tomorrow") :
+        (es ? "dentro de " + days + " días" : "in " + days + " days");
+      bullet((es ? "Llegada prevista el " : "Expected arrival on ") + calendar(res.arrivalDate) + " (" + count + ").");
+      if (res.reviewDate > today) {
+        bullet((es ? "Revisión sugerida del expediente con el proveedor el " :
+          "Suggested date to review paperwork with the provider is ") + calendar(res.reviewDate) + ".");
+      } else {
+        bullet(es ? "Consulta hoy la viabilidad del viaje con el proveedor y las autoridades." :
+          "Check today with the provider and the authorities that your dates are feasible.");
+      }
+      bullet(es ? "MIDA indica avisar de 3 a 5 días hábiles antes de llegar. Confirma el plazo y los feriados con MINSA." :
+        "MIDA asks for 3 to 5 business days’ notice before arrival. Confirm the deadline and holidays with MINSA.");
+    }
+    bullet((es ? "Incluye $" : "Includes $") + fmt(res.govFees) + (es ?
+      " como reserva estimada para trámites. Confirma las tasas y el servicio por escrito." :
+      " as an allowance for fees. Confirm the charges and service in writing."));
+    const more = document.createElement("a");
+    more.href = "#rules";
+    more.textContent = es ? "Consultar las fuentes oficiales" : "Check the official guidance";
+    const foot = document.createElement("li"); foot.append(more); list.append(foot);
   }
 
   let draftId = "";
@@ -308,8 +347,8 @@ a.quote-jump:hover {background:#d2e8ed}
     if (!consent || !consent.checked) {
       clearDraftLink();
       alert(lang === "es"
-        ? "Marca el consentimiento de la Ley 81 de 2019 para conectar tu caso con un agente de reubicación de mascotas en Panamá."
-        : "Please check the Panama Law 81 (2019) consent box so we can route your pet travel plan to a vetted Panama relocation specialist.");
+        ? "Revisa la autorización antes de preparar el mensaje."
+        : "Review the consent statement before preparing the message.");
       return;
     }
 
@@ -318,7 +357,15 @@ a.quote-jump:hover {background:#d2e8ed}
       document.getElementById("serviceTier").value,
       document.getElementById("arrivalDate").value
     );
-    const estStr = `$${res.minTotal.toLocaleString()} - $${res.maxTotal.toLocaleString()} USD`;
+    const arrival = document.getElementById("arrivalDate");
+    arrival.min = addDays("", 0);
+    if (!res.arrivalDate || !arrival.validity.valid) {
+      clearDraftLink();
+      consent.checked = false;
+      arrival.reportValidity();
+      return;
+    }
+    const estStr = `$${res.minTotal.toLocaleString("en-US")} - $${res.maxTotal.toLocaleString("en-US")} USD`;
     const label = consent.closest("label")?.querySelector("span");
     const statement = label?.getAttribute("data-" + lang);
     if (!statement || statement.trim() !== label.textContent.trim()) {
@@ -378,12 +425,17 @@ a.quote-jump:hover {background:#d2e8ed}
       link.textContent = lang === "es" ? "Abrir WhatsApp y revisar →" : "Open WhatsApp to review →";
       link.className = "wa-link";
       link.href = waUrl;
-      link.addEventListener("click", (event) => {
+      const validateDraft = (event) => {
+        arrival.min = addDays("", 0);
         if (!consent.checked || draftId !== leadId || formSnapshot() !== draftState || !consent.form.checkValidity()) {
           event.preventDefault();
+          link.removeAttribute("href");
+          consent.checked = false;
           clearDraftLink();
         }
-      });
+      };
+      link.addEventListener("click", validateDraft);
+      link.addEventListener("auxclick", validateDraft);
       link.target = "_blank";
       link.rel = "noopener noreferrer";
       panel.replaceChildren(title, info, link);
@@ -401,7 +453,7 @@ a.quote-jump:hover {background:#d2e8ed}
     const dEl = document.getElementById("arrivalDate");
     if (dEl) {
       dEl.min = addDays("", 0);
-      if (!dEl.value) dEl.value = addDays("", 45);
+      dEl.max = "9999-12-31";
     }
     const route = location.pathname.split("/").pop().replace(/\.html$/, "");
     if (route === "tocumen-clearance") document.getElementById("serviceTier").value = "tocumen_clearance";
@@ -445,6 +497,7 @@ a.quote-jump:hover {background:#d2e8ed}
       });
       window.addEventListener("pageshow", () => {
         clearDraftLink();
+        refreshCalc();
         if (consentEl) consentEl.checked = false;
       });
       const nameBox = document.getElementById("fullName")?.closest(".field");
@@ -462,7 +515,13 @@ a.quote-jump:hover {background:#d2e8ed}
         if (event.target !== consentEl && consentEl) consentEl.checked = false;
         clearDraftLink();
       });
-      form.addEventListener("reset", clearDraftLink);
+      form.addEventListener("reset", () => {
+        clearDraftLink();
+        queueMicrotask(() => {
+          if (consentEl) consentEl.checked = false;
+          refreshCalc();
+        });
+      });
       form.addEventListener("submit", handleSubmit);
       supportDepartures(form, origEl, defOrigin);
     }

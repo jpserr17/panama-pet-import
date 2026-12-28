@@ -1,22 +1,16 @@
 # Panama Pet Import Network (panamapetimport.com)
 
-> Independent bilingual timeline calculator and referral network connecting families relocating dogs and cats to Panama with vetted local Panama pet relocation and Tocumen International Airport (PTY) MIDA/MINSA clearance specialists.
+Estimate the cost of moving a dog or cat to Panama. The website creates a draft, which the visitor must send via WhatsApp to request a quote. Figures are for budgeting. The provider confirms prices, coverage, availability and fees. The planner offers reminders and does not certify entry or determine official deadlines.
 
-## Official 2026 Panama Entry Requirements (MIDA & MINSA)
-- ISO 15-digit microchip + valid rabies vaccination administered >= 30 days prior to arrival.
-- Dogs also require Distemper, Hepatitis, Leptospirosis, Parvovirus, plus internal/external deworming.
-- Government-endorsed Export Health Certificate (USDA APHIS / CFIA) issued within 30 days of arrival AND authenticated via Apostille or Panamanian Consulate.
-- Pre-registered 40-day Home Quarantine (Cuarentena Domiciliaria) emailed to MINSA Zoonosis Control 3–5 business days prior to landing.
-- Official Tocumen arrival cash fees: ~$146 USD/pet ($130 MINSA + ~$16 MIDA).
+## Check the current requirements
+- [MIDA](https://mida.gob.pa/2026/11/26/mida-recuerda-requisitos-sanitarios-obligatorios-para-viajes-con-mascotas/)
+- [MINSA](https://www.minsa.gob.pa/requerimientos-para-la-introduccion-de-pequenas-especies-al-pais-y-para-mascotas-que-viajan-otros)
+- [USDA APHIS](https://www.aphis.usda.gov/pet-travel/us-to-another-country-export/pet-travel-us-panama)
+- [CFIA](https://inspection.canada.ca/en/animal-health/terrestrial-animals/exports/pets)
 
-## 2026 Cost Benchmarks (USD, 1 Pet)
-- Pre-flight doc audit + MINSA filing + Tocumen clearance: $496–$800
-- Clearance + pet-safe ground transfer (City/Coronado/Boquete): $796–$1,400
-- Full US/Canada/EU door-to-door cargo relocation: $2,500–$6,500
-
-## Pages
-- Home & Legal Countdown Calculator: /
-- US (USDA) to Panama Pet Import: /us-to-panama.html
-- Canada (CFIA) to Panama Pet Import: /canada-to-panama.html
-- Tocumen Airport PTY Pet Clearance: /tocumen-clearance.html
-- Tocumen to Boquete & Coronado Pet Transfer: /boquete-coronado.html
+## Routes
+- [Planning tool](/)
+- [US to Panama](/us-to-panama.html)
+- [Canada to Panama](/canada-to-panama.html)
+- [Tocumen Airport](/tocumen-clearance.html)
+- [Boquete or Coronado](/boquete-coronado.html)

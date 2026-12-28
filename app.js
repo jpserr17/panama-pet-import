@@ -2,7 +2,7 @@
   const cfg = window.LEADGEN_CONFIG || {};
 
   function addDays(dateStr, delta) {
-    const d = dateStr ? new Date(dateStr + "T12:00:00Z") : new Date(Date.now() + 45 * 86400000);
+    const d = dateStr ? new Date(dateStr + "T12:00:00Z") : new Date(Date.now() - 5 * 3600000);
     d.setUTCDate(d.getUTCDate() + delta);
     return d.toISOString().slice(0, 10);
   }
@@ -44,14 +44,78 @@
 
   window.calculatePanamaPetImport = calculatePetImport;
 
-  function getLang() {
-    const saved = localStorage.getItem("pet_lang");
-    if (saved === "en" || saved === "es") return saved;
-    return cfg.defaultLang || "en";
-  }
 
+  // The calculator stays usable in browsers where storage is unavailable.
+  let language = cfg.defaultLang;
+  try {
+    const saved = localStorage.getItem("pet_lang");
+    if (saved === "es" || saved === "en") language = saved;
+  } catch (_) { /* Session-only language. */ }
+  function getLang() { return language; }
+  function addUI() {
+    const style = document.createElement("style");
+    style.textContent = `.hero-grid > *, .field, .two-col > *, .estimate-top > *, .tl-top > *, .card {min-width:0}
+.card, .hero, footer {overflow-wrap:anywhere}
+.card {scroll-margin-block-start:90px}
+:where(input, select, .result-panel, .wa-link, .btn-primary) {scroll-margin-block-start:100px}
+.form-note {font-size:.87rem}
+.consent-row {cursor:pointer;font-size:.91rem;line-height:1.48;color:#243348}
+.consent-row input {height:21px;width:21px;accent-color:#0e594b}
+.result-panel {overflow-wrap:anywhere;scroll-margin:96px 0 18px}
+.result-panel.show {padding:17px;background:#f0fdf8;border-color:#97cbb6;color:#133a2f}
+.result-panel strong {font-size:1.06rem}
+.result-panel p {margin:7px 0 0}
+.result-panel .wa-link {display:block;text-align:center;padding:14px 12px;color:white;background:#066449;border-radius:9px;font-weight:750}
+.result-panel .wa-link:hover {background:#004c37}
+.result-panel details {margin-top:12px}
+.result-panel summary {cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.result-panel .draft-preview {white-space:pre-wrap;font:inherit;font-size:.86rem;margin:10px 0 0}
+#coverage {padding:12px;background:#fff4db;border-radius:8px;font-size:.9rem;color:#734705}
+[hidden] {display:none !important}
+a.quote-jump {display:inline-flex;align-items:center;justify-content:center;gap:15px;min-height:48px;font-size:1rem;padding:12px 17px;margin:0 0 20px;background:#f4fbff;color:#14213d;font-weight:750;border-radius:10px;text-decoration:none}
+a.quote-jump:hover {background:#d2e8ed}
+:where(a,button,input,select,summary):focus-visible {outline:3px solid #2881ca;outline-offset:3px}
+@media (max-width:880px){
+  .hero-grid,.two-col {grid-template-columns:minmax(0,1fr)}
+  .hero {padding:30px 0}
+  .brand {font-size:.94rem}
+  .brand-badge {flex-shrink:0}
+  .lang-toggle {display:flex;flex-shrink:0}
+  .lang-toggle button {min-height:38px;min-width:39px}
+  .nav-row {gap:8px}
+  .card {padding:18px}
+  .card input,.card select {max-width:100%;font-size:16px!important}
+  .card select,.card input:not([type=checkbox]) {min-height:46px}
+  .card .estimate-top,.card .tl-top {flex-wrap:wrap}
+  .card .estimate-price,.card .tl-price {white-space:normal}
+  .zone-chips a {overflow-wrap:anywhere;max-width:100%}
+  .band .container {overflow-x:auto}
+  .hero p.lead {font-size:1rem;margin-bottom:17px}
+  .hero .quote-jump {width:100%}
+  .hero .trust-pills {gap:8px}
+  table.pricing-table td,table.pricing-table th {padding:10px 7px;font-size:.86rem;overflow-wrap:anywhere}
+}
+@media (max-width:390px){
+  .container {padding-left:15px;padding-right:15px}
+  .card {padding:14px}
+  .hero h1 {font-size:1.8rem}
+}
+@media (prefers-reduced-motion:reduce){html {scroll-behavior:auto}}
+`;
+    document.head.append(style);
+    const lead = document.querySelector(".hero .lead");
+    if (lead) {
+      const jump = document.createElement("a");
+      jump.className = "quote-jump";
+      jump.href = "#" + document.querySelector(".hero .card").id;
+      jump.dataset.es = "Ver estimación y pedir cotización ↓";
+      jump.dataset.en = "See estimate and request a quote ↓";
+      lead.after(jump);
+    }
+  }
   function clearDraftLink() {
     draftId = "";
+    draftState = "";
     const panel = document.getElementById("resultPanel");
     if (!panel) return;
     panel.replaceChildren();
@@ -60,7 +124,8 @@
 
   function setLang(lang) {
     clearDraftLink();
-    localStorage.setItem("pet_lang", lang);
+    language = lang;
+    try { localStorage.setItem("pet_lang", lang); } catch (_) { /* Optional. */ }
     const approval = document.getElementById("ley81Consent");
     if (approval) approval.checked = false;
     document.documentElement.lang = lang;
@@ -74,6 +139,7 @@
     });
     document.querySelectorAll(".lang-toggle button").forEach((btn) => {
       btn.classList.toggle("active", btn.getAttribute("data-lang-btn") === lang);
+      btn.setAttribute("aria-pressed", String(btn.dataset.langBtn === lang));
     });
     refreshCalc();
   }
@@ -101,8 +167,13 @@
   }
 
   let draftId = "";
+  let draftState = "";
+  function formSnapshot() {
+    return JSON.stringify(Array.from(document.querySelectorAll("#petForm input, #petForm select"),
+      el => [el.id,el.type==="checkbox" ? el.checked : el.value]));
+  }
   function makeLeadId() {
-    const ymd = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+    const ymd = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10).replace(/-/g, "");
     const rand = Array.from(crypto.getRandomValues(new Uint8Array(5)), v => v.toString(16).padStart(2, "0")).join("").toUpperCase();
     return `${cfg.leadPrefix || "PET"}-${ymd}-${rand}`;
   }
@@ -131,10 +202,16 @@
       clearDraftLink();
       return;
     }
+    if (!consent.form.checkValidity() || (draftId && formSnapshot() !== draftState)) {
+      clearDraftLink();
+      consent.checked = false;
+      return;
+    }
+    draftState = formSnapshot();
     const leadId = draftId || (draftId = makeLeadId());
 
     const typedName = document.getElementById("fullName").value.trim();
-    if (!typedName || typedName.length > 100 || /[\r\n\[\]]/.test(typedName)) {
+    if (!typedName || typedName.length > 100 || /(?:PET|INSP|GAS|SOLAR)-[0-9]{6,8}-|[\u0000-\u001f\u007f-\u009f\u2028\u2029]/i.test(typedName) || /[\r\n\[\]]/.test(typedName)) {
       clearDraftLink();
       alert(lang === "es" ? "Revisa el nombre." : "Please check the name.");
       return;
@@ -180,7 +257,7 @@
       link.className = "wa-link";
       link.href = waUrl;
       link.addEventListener("click", (event) => {
-        if (!consent.checked || draftId !== leadId || !consent.form.checkValidity()) {
+        if (!consent.checked || draftId !== leadId || formSnapshot() !== draftState || !consent.form.checkValidity()) {
           event.preventDefault();
           clearDraftLink();
         }
@@ -200,7 +277,21 @@
       b.addEventListener("click", () => setLang(b.getAttribute("data-lang-btn")))
     );
     const dEl = document.getElementById("arrivalDate");
-    if (dEl && !dEl.value) dEl.value = addDays("", 45);
+    if (dEl) {
+      dEl.min = addDays("", 0);
+      if (!dEl.value) dEl.value = addDays("", 45);
+    }
+    const route = location.pathname.split("/").pop();
+    if (route === "tocumen-clearance.html") document.getElementById("serviceTier").value = "tocumen_clearance";
+    if (route === "boquete-coronado.html") {
+      // Both destinations are offered. Ask rather than inserting Panama City.
+      const dest = document.getElementById("destination");
+      const pick = new Option("Boquete / Coronado…", "", true, true);
+      pick.disabled = true;
+      dest.prepend(pick);
+      dest.value = "";
+    }
+    addUI();
 
     const defOrigin = document.body.getAttribute("data-default-origin");
     const origEl = document.getElementById("origin");
@@ -230,7 +321,10 @@
           if (lab) lab.hidden = true;
         }
       });
-      window.addEventListener("pageshow", clearDraftLink);
+      window.addEventListener("pageshow", () => {
+        clearDraftLink();
+        if (consentEl) consentEl.checked = false;
+      });
       const nameBox = document.getElementById("fullName")?.closest(".field");
       if (nameBox) nameBox.style.gridColumn = "1 / -1";
       const submit = form.querySelector('button[type="submit"]');
@@ -242,7 +336,10 @@
         if (event.target !== consentEl && consentEl) consentEl.checked = false;
         clearDraftLink();
       });
-      form.addEventListener("change", clearDraftLink);
+      form.addEventListener("change", (event) => {
+        if (event.target !== consentEl && consentEl) consentEl.checked = false;
+        clearDraftLink();
+      });
       form.addEventListener("reset", clearDraftLink);
       form.addEventListener("submit", handleSubmit);
     }

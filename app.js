@@ -128,11 +128,52 @@ a.quote-jump:hover {background:#d2e8ed}
     panel.classList.remove("show");
   }
 
+  // Classify this document before language normalization. Keep only closed codes
+  // in memory. A tagged link or referring host is a hint, never proof of a sale.
+  function taggedSource() {
+    const tags = new URLSearchParams(location.search).getAll("utm_source");
+    const allowed = ["facebook", "instagram", "reddit", "whatsapp", "google", "email", "partner", "qr", "direct"];
+    return tags.length === 1 && allowed.includes(tags[0]) ? "tag-" + tags[0] : "";
+  }
+  function referringSource() {
+    if (!document.referrer) return "unknown";
+    const ref = new URL(document.referrer);
+    if (!["https:", "http:"].includes(ref.protocol) || ref.username || ref.password) return "unknown";
+    const host = ref.hostname.replace(/\.$/, "");
+    const belongsTo = domain => host === domain || host.endsWith("." + domain);
+    const own = [location.hostname.replace(/\.$/, ""), "panamapetimport.com", "panamapropertyinspect.com",
+                 "hermeticidadgaspanama.com", "jpserr17.github.io"];
+    if (!host || own.some(belongsTo)) return "unknown";
+    const google = ["google.com", "google.com.pa", "google.ca", "google.es", "google.co.uk",
+                    "google.com.mx", "google.com.co", "google.com.ar", "google.com.br"];
+    if (google.some(belongsTo)) return "ref-google";
+    if (belongsTo("bing.com")) return "ref-bing";
+    if (belongsTo("facebook.com") || belongsTo("fb.com")) return "ref-facebook";
+    if (belongsTo("instagram.com")) return "ref-instagram";
+    if (belongsTo("reddit.com") || belongsTo("redd.it")) return "ref-reddit";
+    if (belongsTo("chatgpt.com") || host === "chat.openai.com") return "ref-chatgpt";
+    return "ref-other";
+  }
+  function sourceLine() {
+    const pages = ["us-to-panama", "canada-to-panama", "tocumen-clearance", "boquete-coronado"];
+    const path = location.pathname;
+    const page = ["/", "/index", "/index.html"].includes(path) ? "home" :
+      pages.find(slug => path === "/" + slug || path === "/" + slug + ".html") || "unknown";
+    let channel = "unknown";
+    try { channel = taggedSource() || referringSource(); } catch (_) { /* Signal unavailable. */ }
+    return "[SRC-V1|" + channel + "|" + page + "]";
+  }
+  const requestSource = sourceLine();
+
   // Language is the only shareable option. Never copy arbitrary query data.
   let renderedSearch;
   function linkLanguage() {
     if (location.search === "?lang=es") return "es";
     if (location.search === "?lang=en") return "en";
+    // Preserve an explicit language on a tagged inbound link, never the tag itself.
+    const lang = location.search.match(/(?:^\?|&)lang=(en|es)(?:&|$)/);
+    if (lang && typeof URLSearchParams !== "undefined" &&
+        new URLSearchParams(location.search).getAll("lang").length === 1 && taggedSource()) return lang[1];
     return "";
   }
   function syncLanguageLinks(lang, selected) {
@@ -438,7 +479,7 @@ a.quote-jump:hover {background:#d2e8ed}
       ? `Hola, solicito cotización para importar mascota(s) a Panamá (${leadId}).\nNombre: ${payload.contact_name}\nOrigen: ${payload.q1_profile} → Destino: ${payload.q2_zone}\nMascotas: ${payload.pet_count} (${payload.pet_type})\nFecha vuelo: ${payload.arrival_date}\nServicio: ${payload.q3_outcome}\nEstimado: ${estStr}`
       : `Hi, requesting a Panama pet import & Tocumen clearance quote (${leadId}).\nName: ${payload.contact_name}\nRoute: ${payload.q1_profile} -> ${payload.q2_zone}\nPets: ${payload.pet_count} (${payload.pet_type})\nTarget arrival: ${payload.arrival_date}\nService: ${payload.q3_outcome}\nEstimate: ${estStr}`;
 
-    const msg = brief + "\n" + marker;
+    const msg = brief + "\n" + requestSource + "\n" + marker;
     const waUrl = `https://wa.me/${cfg.whatsappNumber}?text=${encodeURIComponent(msg)}`;
     const panel = document.getElementById("resultPanel");
     if (panel) {

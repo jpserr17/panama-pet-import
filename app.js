@@ -132,7 +132,7 @@ a.quote-jump:hover {background:#d2e8ed}
   // in memory. A tagged link or referring host is a hint, never proof of a sale.
   function taggedSource() {
     const tags = new URLSearchParams(location.search).getAll("utm_source");
-    const allowed = ["facebook", "instagram", "reddit", "whatsapp", "google", "email", "partner", "qr", "direct"];
+    const allowed = ["facebook", "instagram", "reddit", "whatsapp", "google", "email", "partner", "qr", "direct", "share", "related", "facebook-expats", "facebook-coronado"];
     return tags.length === 1 && allowed.includes(tags[0]) ? "tag-" + tags[0] : "";
   }
   function referringSource() {
@@ -195,6 +195,47 @@ a.quote-jump:hover {background:#d2e8ed}
     } catch (_) { /* Sharing via the internal links still works without history access. */ }
   }
 
+  // The share controls never read a form, the current query, or a WhatsApp draft.
+  function installSharing(lang) {
+    const panel = document.querySelector(".share-tool");
+    if (!panel) return;
+    const allowed = ["https://panamapetimport.com/", "https://panamapetimport.com/us-to-panama.html", "https://panamapetimport.com/canada-to-panama.html", "https://panamapetimport.com/tocumen-clearance.html", "https://panamapetimport.com/boquete-coronado.html"];
+    const canonical = document.querySelector('link[rel="canonical"]')?.getAttribute("href");
+    if (!allowed.includes(canonical)) return;
+    const url = canonical + "?lang=" + lang + "&utm_source=share";
+    const es = lang === "es";
+    const other = document.querySelector(".related-tool");
+    if (other) other.href = other.dataset.destination + "?lang=" + lang + "&utm_source=related";
+    const native = panel.querySelector(".send-link");
+    const copy = panel.querySelector(".copy-link");
+    const feedback = panel.querySelector("output");
+    const manual = panel.querySelector("input");
+    manual.value = url;
+    manual.setAttribute("aria-label", es ? "Enlace público" : "Public link");
+    manual.hidden = true;
+    feedback.textContent = "";
+    function showLink() {
+      manual.hidden = false;
+      manual.focus();
+      manual.select();
+      feedback.textContent = es ? "Selecciona Copiar en tu dispositivo." : "Choose Copy on your device.";
+    }
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(url);
+        feedback.textContent = es ? "Enlace copiado." : "Link copied.";
+        manual.hidden = true;
+      } catch (_) { showLink(); }
+    };
+    native.hidden = typeof navigator.share !== "function";
+    native.onclick = async () => {
+      feedback.textContent = "";
+      try { await navigator.share({url}); }
+      catch (error) { if (error?.name !== "AbortError") showLink(); }
+    };
+    panel.hidden = false;
+  }
+
   function setLang(lang, selected = false) {
     if (lang !== "es" && lang !== "en") return;
     syncLanguageLinks(lang, selected);
@@ -205,6 +246,7 @@ a.quote-jump:hover {background:#d2e8ed}
     const approval = document.getElementById("ley81Consent");
     if (approval) approval.checked = false;
     document.documentElement.lang = lang;
+    try { installSharing(lang); } catch (_) { /* Optional sharing must not prevent a quote. */ }
     const meta = document.querySelector('meta[name="description"]');
     if (meta?.getAttribute("data-meta-"+lang)) meta.content = meta.getAttribute("data-meta-"+lang);
     document.querySelector(".lang-toggle")?.setAttribute("aria-label", lang==="es" ? "Idioma" : "Language");

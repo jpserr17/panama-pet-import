@@ -1,7 +1,16 @@
 (function () {
-  const cfg = window.LEADGEN_CONFIG || {};
-  if (cfg.leadPrefix !== "PET" || !/^[1-9][0-9]{7,14}$/.test(cfg.whatsappNumber) || !["es","en"].includes(cfg.defaultLang) || cfg.webhookUrl) return;
+'use strict';
+const kind='pet',prefix='PET',cfg=window.LEADGEN_CONFIG||{};
+function configured(){
+  return cfg.leadPrefix===prefix && /^[1-9][0-9]{7,14}$/.test(cfg.whatsappNumber) &&
+         ['es','en'].includes(cfg.defaultLang) && !cfg.webhookUrl;
+}
+if(!configured())return;
+const photo='assets/pet.webp';
+const areaPhotos={};
 
+const SPEC = {"en": {"terms": "I authorize Panama Pet Import Network to share my WhatsApp number and pet travel itinerary with Panama International Movers only to contact me, verify documents and quote this Panama destination service.", "fields": [{"id": "origin", "values": ["United States (USDA APHIS)", "Canada (CFIA)", "Europe / UK", "Latin America"]}, {"id": "destination", "values": ["Panama City / Metro", "Coronado / Pacific Beaches", "Boquete / Chiriquí", "Pedasí / Playa Venao / Azuero", "Bocas del Toro / Other"]}, {"id": "petType", "values": ["Dog (In-Cabin)", "Dog (Cargo / Large Breed)", "Cat", "Multiple Pets (Dogs & Cats)"]}, {"id": "serviceTier", "values": ["Document Audit + MINSA Filing + Tocumen PTY Clearance", "PTY Clearance + Ground Transfer (City/Coronado/Boquete)", "Full Door-to-Door Relocation (Flights + IATA Crate + Customs)"]}]}, "es": {"terms": "Autorizo a Red Importación de Mascotas Panamá a compartir mi número de WhatsApp e itinerario con Panama International Movers únicamente para contactarme, verificar documentos y cotizar este servicio en destino en Panamá.", "fields": [{"id": "origin", "values": ["Estados Unidos (USDA APHIS)", "Canadá (CFIA)", "Europa / Reino Unido", "América Latina"]}, {"id": "destination", "values": ["Ciudad de Panamá / Área metropolitana", "Coronado / Playas del Pacífico", "Boquete / Chiriquí", "Pedasí / Playa Venao / Azuero", "Bocas del Toro / Otro"]}, {"id": "petType", "values": ["Perro en cabina", "Perro en bodega o de raza grande", "Gato", "Varias mascotas (perros y gatos)"]}, {"id": "serviceTier", "values": ["Revisión de documentos, trámite MINSA y despacho en Tocumen", "Despacho en Tocumen y traslado terrestre", "Traslado puerta a puerta con vuelo, jaula y aduana"]}]}};
+const FIELDS = {"origin": ["United States (USDA APHIS)", "Canada (CFIA)", "Europe / UK", "Latin America"], "destination": ["Panama City / Tocumen PTY", "Coronado / Pacific Beaches", "Boquete / Chiriquí", "Pedasí / Playa Venao / Azuero", "Bocas del Toro / Other"], "petType": ["Dog (In-Cabin / Small)", "Dog (Cargo / Large Breed)", "Cat (In-Cabin or Cargo)", "Multiple Pets (Dogs & Cats)"], "serviceTier": ["tocumen_clearance", "clearance_and_transfer", "full_door_to_door"]};
   function addDays(dateStr, delta) {
     const d = dateStr ? new Date(dateStr + "T12:00:00Z") : new Date(Date.now() - 5 * 3600000);
     d.setUTCDate(d.getUTCDate() + delta);
@@ -48,88 +57,8 @@
     };
   }
 
-  window.calculatePanamaPetImport = calculatePetImport;
 
-
-  // The calculator stays usable in browsers where storage is unavailable.
-  let language = cfg.defaultLang;
-  try {
-    const saved = localStorage.getItem("pet_lang");
-    if (saved === "es" || saved === "en") language = saved;
-  } catch (_) { /* Session-only language. */ }
-  function getLang() { return language; }
-  function addUI() {
-    const style = document.createElement("style");
-    style.textContent = `.hero-grid > *, .field, .two-col > *, .estimate-top > *, .tl-top > *, .card {min-width:0}
-.card, .hero, footer {overflow-wrap:anywhere}
-.card {scroll-margin-block-start:90px}
-:where(input, select, .result-panel, .wa-link, .btn-primary) {scroll-margin-block-start:100px}
-.form-note {font-size:.87rem}
-.consent-row {cursor:pointer;font-size:.91rem;line-height:1.48;color:#243348}
-.consent-row input {height:21px;width:21px;accent-color:#0e594b}
-.result-panel {overflow-wrap:anywhere;scroll-margin:96px 0 18px}
-.result-panel.show {padding:17px;background:#f0fdf8;border-color:#97cbb6;color:#133a2f}
-.result-panel strong {font-size:1.06rem}
-.result-panel p {margin:7px 0 0}
-.result-panel .wa-link {display:block;text-align:center;padding:14px 12px;color:white;background:#066449;border-radius:9px;font-weight:750}
-.result-panel .wa-link:hover {background:#004c37}
-.result-panel details {margin-top:12px}
-.result-panel summary {cursor:pointer;text-decoration:underline;text-underline-offset:3px}
-.result-panel .draft-preview {white-space:pre-wrap;font:inherit;font-size:.86rem;margin:10px 0 0}
-#coverage {padding:12px;background:#fff4db;border-radius:8px;font-size:.9rem;color:#734705}
-[hidden] {display:none !important}
-a.quote-jump {display:inline-flex;align-items:center;justify-content:center;gap:15px;min-height:48px;font-size:1rem;padding:12px 17px;margin:0 0 20px;background:#f4fbff;color:#14213d;font-weight:750;border-radius:10px;text-decoration:none}
-a.quote-jump:hover {background:#d2e8ed}
-:where(a,button,input,select,summary):focus-visible {outline:3px solid #2881ca;outline-offset:3px}
-@media (max-width:880px){
-  .hero-grid,.two-col {grid-template-columns:minmax(0,1fr)}
-  .hero {padding:30px 0}
-  .brand {font-size:.94rem}
-  .brand-badge {flex-shrink:0}
-  .lang-toggle {display:flex;flex-shrink:0}
-  .lang-toggle button {min-height:38px;min-width:39px}
-  .nav-row {gap:8px}
-  .card {padding:18px}
-  .card input,.card select {max-width:100%;font-size:16px!important}
-  .card select,.card input:not([type=checkbox]) {min-height:46px}
-  .card .estimate-top,.card .tl-top {flex-wrap:wrap}
-  .card .estimate-price,.card .tl-price {white-space:normal}
-  .zone-chips a {overflow-wrap:anywhere;max-width:100%}
-  .band .container {overflow-x:auto}
-  .hero p.lead {font-size:1rem;margin-bottom:17px}
-  .hero .quote-jump {width:100%}
-  .hero .trust-pills {gap:8px}
-  table.pricing-table td,table.pricing-table th {padding:10px 7px;font-size:.86rem;overflow-wrap:anywhere}
-}
-@media (max-width:390px){
-  .container {padding-left:15px;padding-right:15px}
-  .card {padding:14px}
-  .hero h1 {font-size:1.8rem}
-}
-@media (prefers-reduced-motion:reduce){html {scroll-behavior:auto}}
-`;
-    document.head.append(style);
-    const lead = document.querySelector(".hero .lead");
-    if (lead) {
-      const jump = document.createElement("a");
-      jump.className = "quote-jump";
-      jump.href = "#" + document.querySelector(".hero .card").id;
-      jump.dataset.es = "Ver estimación y pedir cotización ↓";
-      jump.dataset.en = "See estimate and request a quote ↓";
-      lead.after(jump);
-    }
-  }
-  function clearDraftLink() {
-    draftId = "";
-    draftState = "";
-    const panel = document.getElementById("resultPanel");
-    if (!panel) return;
-    panel.replaceChildren();
-    panel.classList.remove("show");
-  }
-
-  // Classify this document before language normalization. Keep only closed codes
-  // in memory. A tagged link or referring host is a hint, never proof of a sale.
+window.calculatePanamaPetImport=calculatePetImport;
   function taggedSource() {
     const tags = new URLSearchParams(location.search).getAll("utm_source");
     const allowed = ["facebook", "instagram", "reddit", "whatsapp", "google", "email", "partner", "qr", "direct", "share", "related", "facebook-expats", "facebook-coronado", "facebook-g01", "facebook-g02", "facebook-g03"];
@@ -188,7 +117,7 @@ a.quote-jump:hover {background:#d2e8ed}
       const page = new URL(document.querySelector('link[rel="canonical"]').href).pathname;
       const aliases = page === "/" ? ["/", "/index", "/index.html"] : [page, page.slice(0, -5)];
       if (!aliases.includes(location.pathname)) return;
-      const hash = ["#rules", "#pricing", "#routes", "#faq", "#calculator"].includes(location.hash) ? location.hash : "";
+      const hash = ["#plans", "#rules", "#pricing", "#routes", "#faq", "#calculator"].includes(location.hash) ? location.hash : "";
       if (suffix !== location.search || hash !== location.hash) {
         history.replaceState(history.state, "", page + suffix + hash);
       }
@@ -236,419 +165,263 @@ a.quote-jump:hover {background:#d2e8ed}
     panel.hidden = false;
   }
 
-  function setLang(lang, selected = false) {
-    if (lang !== "es" && lang !== "en") return;
-    syncLanguageLinks(lang, selected);
-    renderedSearch = location.search;
-    clearDraftLink();
-    language = lang;
-    if (selected) try { localStorage.setItem("pet_lang", lang); } catch (_) { /* Optional. */ }
-    const approval = document.getElementById("ley81Consent");
-    if (approval) approval.checked = false;
-    document.documentElement.lang = lang;
-    try { installSharing(lang); } catch (_) { /* Optional sharing must not prevent a quote. */ }
-    const meta = document.querySelector('meta[name="description"]');
-    if (meta?.getAttribute("data-meta-"+lang)) meta.content = meta.getAttribute("data-meta-"+lang);
-    document.querySelector(".lang-toggle")?.setAttribute("aria-label", lang==="es" ? "Idioma" : "Language");
-    document.querySelectorAll("[data-en]").forEach((el) => {
-      const txt = el.getAttribute("data-" + lang);
-      if (txt !== null) el.textContent = txt;
-    });
-    document.querySelectorAll("[data-placeholder-en]").forEach((el) => {
-      const ph = el.getAttribute("data-placeholder-" + lang);
-      if (ph !== null) el.setAttribute("placeholder", ph);
-    });
-    document.querySelectorAll(".lang-toggle button").forEach((btn) => {
-      btn.classList.toggle("active", btn.getAttribute("data-lang-btn") === lang);
-      btn.setAttribute("aria-pressed", String(btn.dataset.langBtn === lang));
-    });
-    refreshCalc();
-    syncDeparture();
-  }
 
-  function refreshCalc() {
-    const countEl = document.getElementById("petCount");
-    const tierEl = document.getElementById("serviceTier");
-    const dateEl = document.getElementById("arrivalDate");
-    if (!countEl || !tierEl || !dateEl) return;
-    const es = getLang() === "es";
-    const today = addDays("", 0);
-    dateEl.min = today;
-    const list = document.getElementById("tlList");
-    const price = document.getElementById("tlPrice");
-    const fmt = n => n.toLocaleString("en-US");
-    list.replaceChildren();
-    const bullet = (text) => {
-      const el = document.createElement("li");
-      el.textContent = text;
-      list.append(el);
-    };
-    if (!countEl.validity.valid || !tierEl.value) {
-      price.textContent = "—";
-      bullet(es ? "Indica entre 1 y 8 mascotas y elige un servicio." : "Choose a service and enter 1 to 8 pets.");
-      return;
-    }
-    const res = calculatePetImport(countEl.value, tierEl.value, dateEl.value);
-    price.textContent = "$" + fmt(res.minTotal) + " – $" + fmt(res.maxTotal) + " USD";
-    const calendar = d => new Intl.DateTimeFormat(es ? "es-PA" : "en-US",
-      {weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}).format(new Date(d+"T12:00:00Z"));
-    if (!res.arrivalDate || !dateEl.validity.valid || res.arrivalDate < today) {
-      bullet(es ? "Elige la fecha prevista de llegada a Panamá para ver tu calendario." :
-        "Choose your expected arrival date in Panama to see your timeline.");
-    } else {
-      const days = (Date.parse(res.arrivalDate) - Date.parse(today)) / 86400000;
-      const count = days === 0 ? (es ? "hoy" : "today") : days === 1 ? (es ? "mañana" : "tomorrow") :
-        (es ? "dentro de " + days + " días" : "in " + days + " days");
-      bullet((es ? "Llegada prevista el " : "Expected arrival on ") + calendar(res.arrivalDate) + " (" + count + ").");
-      if (res.reviewDate > today) {
-        bullet((es ? "Revisión sugerida del expediente con el proveedor el " :
-          "Suggested date to review paperwork with the provider is ") + calendar(res.reviewDate) + ".");
-      } else {
-        bullet(es ? "Consulta hoy la viabilidad del viaje con el proveedor y las autoridades." :
-          "Check today with the provider and the authorities that your dates are feasible.");
-      }
-      bullet(es ? "MIDA indica avisar de 3 a 5 días hábiles antes de llegar. Confirma el plazo y los feriados con MINSA." :
-        "MIDA asks for 3 to 5 business days’ notice before arrival. Confirm the deadline and holidays with MINSA.");
-    }
-    bullet((es ? "Incluye $" : "Includes $") + fmt(res.govFees) + (es ?
-      " como reserva estimada para trámites. Confirma las tasas y el servicio por escrito." :
-      " as an allowance for fees. Confirm the charges and service in writing."));
-    const more = document.createElement("a");
-    more.href = "#rules";
-    more.textContent = es ? "Consultar las fuentes oficiales" : "Check the official guidance";
-    const foot = document.createElement("li"); foot.append(more); list.append(foot);
-  }
-
-  let draftId = "";
-  let draftState = "";
-  function formSnapshot() {
-    return JSON.stringify(Array.from(document.querySelectorAll("#petForm input, #petForm select"),
-      el => [el.id,el.type==="checkbox" ? el.checked : el.value]));
-  }
-  function makeLeadId() {
-    const ymd = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10).replace(/-/g, "");
-    const rand = Array.from(crypto.getRandomValues(new Uint8Array(5)), v => v.toString(16).padStart(2, "0")).join("").toUpperCase();
-    return `${cfg.leadPrefix || "PET"}-${ymd}-${rand}`;
-  }
-
-  const departureKey = "Exporting OUT of Panama (MIDA SITERPA)";
-  let syncDeparture = () => {};
-  function supportDepartures(form, origin, homeOrigin) {
-    if (!origin) return;
-    const choice = Array.from(origin.options).find(o => o.value === departureKey) || new Option("", departureKey);
-    choice.dataset.es = "Salida de Panamá · consultar por separado";
-    choice.dataset.en = "Leaving Panama · ask for a separate review";
-    if (!choice.parentNode) origin.add(choice);
-    const row = origin.labels?.[0];
-    if (row) {
-      row.dataset.es = "1. Origen del viaje";
-      row.dataset.en = "1. Starting point";
-    }
-    const section = document.createElement("section");
-    section.id = "departure-review";
-    section.hidden = true;
-    const make = (tag, text, spanish) => {
-      const el = document.createElement(tag);
-      el.dataset.en = text;
-      el.dataset.es = spanish;
-      return el;
-    };
-    const title = make("h3","Leaving Panama with a pet","Viajar con una mascota desde Panamá");
-    const note = make("p","The arrival calculator does not apply. Ask for a manual review on this WhatsApp line. No price or availability is confirmed.",
-      "La calculadora de llegada no aplica. Puedes pedir una revisión manual en este WhatsApp. La disponibilidad y el precio están por confirmar.");
-    const label = document.createElement("label");
-    label.className = "consent-row";
-    const check = document.createElement("input");
-    check.type = "checkbox";
-    check.id = "review-confirm";
-    const text = make("span","I want a reply on this WhatsApp line. I do not authorize sharing my details with third parties.",
-      "Quiero recibir la respuesta en este WhatsApp. No autorizo compartir mis datos con terceros.");
-    label.append(check,text);
-    const prepare = make("button","Prepare review request","Preparar consulta de salida");
-    prepare.type = "button";
-    prepare.className = "btn-primary";
-    prepare.id = "review-start";
-    const back = make("button","Return to arrivals","Volver a llegadas a Panamá");
-    back.type = "button";
-    back.id = "review-return";
-    back.style.cssText = "display:block;margin:12px auto;min-height:44px;padding:10px;color:#163659;background:white;border:1px solid currentColor;border-radius:8px;cursor:pointer";
-    const preview = document.createElement("div");
-    preview.setAttribute("role","status");
-    preview.className = "result-panel";
-    section.append(title,note,label,prepare,preview,back);
-    form.after(section);
-    const intro = [form.closest(".card").querySelector("h2"),form.closest(".card").querySelector(".sub")];
-    const active = () => origin.value === departureKey;
-    let ref = "";
-    function reset() {
-      ref = "";
-      check.checked = false;
-      prepare.disabled = true;
-      preview.classList.remove("show");
-      preview.replaceChildren();
-    }
-    syncDeparture = () => {
-      reset();
-      const useReview = active();
-      section.hidden = !useReview;
-      form.hidden = useReview;
-      for (const el of intro) if (el) el.hidden = useReview;
-      if (useReview) {
-        clearDraftLink();
-        document.getElementById("ley81Consent").checked = false;
-      }
-    };
-    check.addEventListener("input", () => {
-      if (!check.checked || !active()) reset();
-      else prepare.disabled = false;
-    });
-    check.addEventListener("change", () => { if (!check.checked) reset(); });
-    prepare.addEventListener("click", () => {
-      if (!active() || !check.checked || section.hidden) { reset(); return; }
-      const language = getLang(), es = language === "es", number = cfg.whatsappNumber;
-      if (!/^[1-9][0-9]{7,14}$/.test(number) || text.textContent !== text.dataset[language]) { reset(); return; }
-      const id = ref || (ref = makeLeadId());
-      const msg = (es ? "Solicito revisión manual para viajar con mi mascota desde Panamá" :
-        "Please review a request to travel with my pet from Panama") + " (" + id + ").\n" + text.textContent;
-      const copy = document.createElement("p");
-      copy.textContent = msg;
-      const reminder = document.createElement("strong");
-      reminder.textContent = es ? "Falta enviar el mensaje en WhatsApp" : "You still need to send this message in WhatsApp";
-      const link = document.createElement("a");
-      link.rel = "noopener noreferrer";
-      link.target = "_blank";
-      link.className = "wa-link";
-      link.href = "https://wa.me/" + number + "?text=" + encodeURIComponent(msg);
-      link.textContent = es ? "Revisar en WhatsApp →" : "Review in WhatsApp →";
-      const validate = event => {
-        if (!active() || !check.checked || section.hidden || id !== ref || language !== getLang() || cfg.whatsappNumber !== number) {
-          event.preventDefault();
-          link.removeAttribute("href");
-          reset();
-        }
-      };
-      link.addEventListener("click",validate);
-      link.addEventListener("auxclick",validate);
-      preview.replaceChildren(reminder,copy,link);
-      preview.classList.add("show");
-      preview.scrollIntoView({block:"nearest"});
-    });
-    origin.addEventListener("input", syncDeparture);
-    origin.addEventListener("change", () => {
-      syncDeparture();
-      if (active()) {
-        title.tabIndex = -1;
-        title.focus({preventScroll:true});
-        section.scrollIntoView({block:"nearest"});
-      }
-    });
-    form.addEventListener("reset", () => {reset();queueMicrotask(syncDeparture);});
-    window.addEventListener("pageshow",syncDeparture);
-    back.addEventListener("click", () => {
-      origin.value = homeOrigin;
-      origin.dispatchEvent(new Event("change",{bubbles:true}));
-      origin.focus();
-    });
-  }
-
-  function handleSubmit(e) {
-    e.preventDefault();
-    if (document.getElementById("origin").value === departureKey || document.getElementById("petForm").hidden) { syncDeparture(); return; }
-    const lang = getLang();
-    const consent = document.getElementById("ley81Consent");
-    if (!consent || !consent.checked) {
-      clearDraftLink();
-      alert(lang === "es"
-        ? "Revisa la autorización antes de preparar el mensaje."
-        : "Review the consent statement before preparing the message.");
-      return;
-    }
-
-    const res = calculatePetImport(
-      document.getElementById("petCount").value,
-      document.getElementById("serviceTier").value,
-      document.getElementById("arrivalDate").value
-    );
-    const arrival = document.getElementById("arrivalDate");
-    arrival.min = addDays("", 0);
-    if (!res.arrivalDate || !arrival.validity.valid) {
-      clearDraftLink();
-      consent.checked = false;
-      arrival.reportValidity();
-      return;
-    }
-    const estStr = `$${res.minTotal.toLocaleString("en-US")} - $${res.maxTotal.toLocaleString("en-US")} USD`;
-    const label = consent.closest("label")?.querySelector("span");
-    const statement = label?.getAttribute("data-" + lang);
-    if (!statement || statement.trim() !== label.textContent.trim()) {
-      clearDraftLink();
-      return;
-    }
-    if (!consent.form.checkValidity() || (draftId && formSnapshot() !== draftState)) {
-      clearDraftLink();
-      consent.checked = false;
-      return;
-    }
-    draftState = formSnapshot();
-    const leadId = draftId || (draftId = makeLeadId());
-
-    const typedName = document.getElementById("fullName").value.trim();
-    if (!typedName || typedName.length > 100 || /(?:PET|INSP|GAS|SOLAR)-[0-9]{6,8}-|[\u0000-\u001f\u007f-\u009f\u2028\u2029]/i.test(typedName) || /[\r\n\[\]]/.test(typedName)) {
-      clearDraftLink();
-      alert(lang === "es" ? "Revisa el nombre." : "Please check the name.");
-      return;
-    }
-    const payload = {
-      lead_id: leadId,
-      vertical: cfg.vertical || "pet_relocation",
-      language: lang,
-      q1_profile: document.getElementById("origin").value,
-      q2_zone: document.getElementById("destination").value,
-      pet_type: document.getElementById("petType").value,
-      pet_count: res.petCount,
-      arrival_date: res.arrivalDate,
-      q3_outcome: document.getElementById("serviceTier").value,
-      q5_budget: estStr,
-      estimated_range: estStr,
-      contact_name: document.getElementById("fullName").value.trim(),
-      ley81_consent: consent.checked,
-      submitted_at: new Date().toISOString()
-    };
-
-    // WhatsApp only. The inbound message, not a click, supplies the case record.
-    const marker = "[PET-V1|" + leadId + "|" + lang + "] " + statement;
-    const brief = lang === "es"
-      ? `Hola, solicito cotización para importar mascota(s) a Panamá (${leadId}).\nNombre: ${payload.contact_name}\nOrigen: ${payload.q1_profile} → Destino: ${payload.q2_zone}\nMascotas: ${payload.pet_count} (${payload.pet_type})\nFecha vuelo: ${payload.arrival_date}\nServicio: ${payload.q3_outcome}\nEstimado: ${estStr}`
-      : `Hi, requesting a Panama pet import & Tocumen clearance quote (${leadId}).\nName: ${payload.contact_name}\nRoute: ${payload.q1_profile} -> ${payload.q2_zone}\nPets: ${payload.pet_count} (${payload.pet_type})\nTarget arrival: ${payload.arrival_date}\nService: ${payload.q3_outcome}\nEstimate: ${estStr}`;
-
-    const msg = brief + "\n" + requestSource + "\n" + marker;
-    const waUrl = `https://wa.me/${cfg.whatsappNumber}?text=${encodeURIComponent(msg)}`;
-    const panel = document.getElementById("resultPanel");
-    if (panel) {
-      const range = payload.estimated_range;
-      const title = document.createElement("strong");
-      const link = document.createElement("a");
-      const info = document.createElement("p");
-      title.textContent = lang === "es" ? "Falta enviar el WhatsApp" : "One step left. Send the WhatsApp message";
-      const estimate = range ? (lang === "es" ? "Estimación " : "Estimate ") + range + ". " : "";
-      info.textContent = estimate + (lang === "es"
-        ? "Abre WhatsApp, revisa la solicitud " + leadId + " y pulsa Enviar. Abrir el chat no envía el mensaje."
-        : "Open WhatsApp, review request " + leadId + " and tap Send. Opening the chat alone does not send it.");
-      link.textContent = lang === "es" ? "Abrir WhatsApp y revisar →" : "Open WhatsApp to review →";
-      link.className = "wa-link";
-      link.href = waUrl;
-      const validateDraft = (event) => {
-        arrival.min = addDays("", 0);
-        if (!consent.checked || draftId !== leadId || formSnapshot() !== draftState || !consent.form.checkValidity()) {
-          event.preventDefault();
-          link.removeAttribute("href");
-          consent.checked = false;
-          clearDraftLink();
-        }
-      };
-      link.addEventListener("click", validateDraft);
-      link.addEventListener("auxclick", validateDraft);
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      panel.replaceChildren(title, info, link);
-      panel.setAttribute("tabindex", "-1");
-      panel.classList.add("show");
-      panel.focus({ preventScroll: true });
-      panel.scrollIntoView({ block: "nearest" });
-    }
-  }
-
-  document.addEventListener("DOMContentLoaded", () => {
-    document.querySelectorAll(".lang-toggle button").forEach((b) =>
-      b.addEventListener("click", () => setLang(b.getAttribute("data-lang-btn"), true))
-    );
-    const dEl = document.getElementById("arrivalDate");
-    if (dEl) {
-      dEl.min = addDays("", 0);
-      dEl.max = "9999-12-31";
-    }
-    const route = location.pathname.split("/").pop().replace(/\.html$/, "");
-    if (route === "tocumen-clearance") document.getElementById("serviceTier").value = "tocumen_clearance";
-    if (route === "boquete-coronado") {
-      // Both destinations are offered. Ask rather than inserting Panama City.
-      const dest = document.getElementById("destination");
-      const pick = new Option("Boquete / Coronado…", "", true, true);
-      pick.disabled = true;
-      dest.prepend(pick);
-      dest.value = "";
-    }
-    addUI();
-
-    const defOrigin = document.body.getAttribute("data-default-origin");
-    const origEl = document.getElementById("origin");
-    if (defOrigin && origEl) origEl.value = defOrigin;
-
-    ["petCount", "serviceTier", "arrivalDate"].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) { el.addEventListener("input", refreshCalc); el.addEventListener("change", refreshCalc); }
-    });
-    const consentEl = document.getElementById("ley81Consent");
-    const consentText = consentEl?.closest("label")?.querySelector("span");
-    if (consentText) {
-      consentText.dataset.en = "I authorize Panama Pet Import Network to share my WhatsApp number and pet travel itinerary with Panama International Movers only to contact me, verify documents and quote this Panama destination service.";
-      consentText.dataset.es = "Autorizo a Red Importación de Mascotas Panamá a compartir mi número de WhatsApp e itinerario con Panama International Movers únicamente para contactarme, verificar documentos y cotizar este servicio en destino en Panamá.";
-    }
-    const form = document.getElementById("petForm");
-    if (form) {
-      ["email", "phone"].forEach((id) => {
-        const field = document.getElementById(id);
-        if (field && field.form === form) {
-          field.disabled = true;
-          field.required = false;
-          field.hidden = true;
-          const box = field.closest(".field");
-          if (box) box.style.display = "none";
-          const lab = form.querySelector('label[for="' + id + '"]');
-          if (lab) lab.hidden = true;
-        }
-      });
-      window.addEventListener("pageshow", () => {
-        clearDraftLink();
-        refreshCalc();
-        if (consentEl) consentEl.checked = false;
-      });
-      const nameBox = document.getElementById("fullName")?.closest(".field");
-      if (nameBox) nameBox.style.gridColumn = "1 / -1";
-      const submit = form.querySelector('button[type="submit"]');
-      if (submit) {
-        submit.dataset.es = "Preparar mensaje de WhatsApp →";
-        submit.dataset.en = "Prepare WhatsApp message →";
-      }
-      form.addEventListener("input", (event) => {
-        if (event.target !== consentEl && consentEl) consentEl.checked = false;
-        clearDraftLink();
-      });
-      form.addEventListener("change", (event) => {
-        if (event.target !== consentEl && consentEl) consentEl.checked = false;
-        clearDraftLink();
-      });
-      form.addEventListener("reset", () => {
-        clearDraftLink();
-        queueMicrotask(() => {
-          if (consentEl) consentEl.checked = false;
-          refreshCalc();
-        });
-      });
-      form.addEventListener("submit", handleSubmit);
-      supportDepartures(form, origEl, defOrigin);
-    }
-    setLang(linkLanguage() || getLang());
-    window.addEventListener("popstate", () => {
-      // A fragment jump does not change language, including when history is blocked.
-      if (location.search === renderedSearch) return;
-      renderedSearch = location.search;
-      const restored = linkLanguage() || cfg.defaultLang;
-      if (restored !== getLang()) setLang(restored);
-    });
-    const fallback = document.getElementById("quote-unavailable");
-    if (fallback && form) {
-      syncDeparture();
-      fallback.hidden = true;
-    }
+const $=id=>document.getElementById(id), app=$('app'), drawer=$('drawer');
+const route=document.documentElement.dataset.route||'';
+const languageKey=kind==='property'?'inspect_lang':kind+'_lang';
+let lang=linkLanguage()||cfg.defaultLang;
+try {
+  const saved=localStorage.getItem(languageKey);
+  if(!linkLanguage()&&['en','es'].includes(saved))lang=saved;
+} catch(_) {}
+const t=(en,es)=>lang==='en'?en:es, money=n=>'$'+n.toLocaleString('en-US'), range=(a,b)=>money(a)+'–'+money(b);
+const icons={
+  down:'<path d="m6 9 6 6 6-6"/>',
+  right:'<path d="M3 12h17m-7-7 7 7-7 7"/>',
+  close:'<path d="M6 6l12 12M6 18 18 6"/>',
+  pin:'<path d="M20 10c0 5.8-8 12-8 12S4 15.8 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.9"/>',
+  floor:'<path d="M10 3H3v18h18V3h-6M3 11h6v5m0 5v-1m12-9h-5m-3 0H9"/>',
+  plus:'<path d="M4 12h16M12 4v16"/>',
+  minus:'<path d="M4 12h16"/>',
+  chat:'<path d="M4 16.6a9.3 9.3 0 1 1 3.4 3.2L2.7 21z"/><path d="M8 7q-.9.25-.65 2.1c.55 4.3 4.3 7.3 7.45 7.3q1.6 0 1.85-1.65l-2.65-1.38-1.15 1.02a8.3 8.3 0 0 1-3.32-3.22l.95-1.32L9.15 7Z" fill="currentColor" stroke="none"/>',
+  check:'<path d="m4 12 5 5L20 6"/>',
+  plane:'<path d="M20 3c-1.9-1.7-4.1 1.4-6.9 4.1L3 6.1 1 8l8.3 3.8-4.4 5.8-2.7-.3-1.2 1.2 4.4 1.6 1.6 3.3 1.1-1.5-.1-2.6 5.6-4L17.4 23l1.8-1.9-1.1-10.3C20.8 8 23.1 5 20 3Z" fill="currentColor" stroke="none"/>',
+  alert:'<path d="m10.4 4.5-8 14a1.8 1.8 0 0 0 1.6 2.7h16a1.8 1.8 0 0 0 1.6-2.7l-8-14a1.85 1.85 0 0 0-3.2 0ZM12 9v5m0 3v.1"/>'
+};
+const icon=n=>'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[n]+'</svg>';
+const escapeHTML=s=>String(s).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const values=id=>SPEC[lang].fields.find(f=>f.id===id).values;
+const val=id=>values(id)[FIELDS[id].indexOf(state[id])];
+const pick=(id,label,names=values(id),glyph='',placeholder=false)=>`<label class="pick${glyph?' withico':''}" for="${id}"><span>${label}</span>${glyph?icon(glyph):''}<select id="${id}" required data-field>${placeholder?'<option disabled '+(!state[id]?'selected':'')+' value="">'+t('Choose…','Elige…')+'</option>':''}${names.map((n,i)=>'<option '+(FIELDS[id][i]===state[id]?'selected ':'')+'value="'+escapeHTML(FIELDS[id][i])+'">'+escapeHTML(n)+'</option>').join('')}</select>${icon('down')}</label>`;
+const languages=()=>`<nav class="langs" aria-label="${t('Language','Idioma')}">${['en','es'].map(l=>`<button type="button" lang="${l}" aria-pressed="${lang===l}" data-lang="${l}">${l.toUpperCase()}</button>`).join('')}</nav>`;
+const cta=label=>`<button class="primary" type="button" id="start">${icon('chat')}<span>${label}</span>${icon('right')}</button>`;
+const number=(id,label,limit)=>`<div class="number"><label for="${id}">${label}</label><div><button type="button" data-step="-1" aria-label="${t('Decrease','Reducir')}">${icon('minus')}</button><input id="${id}" data-field type="number" required min="1" max="${limit}" inputmode="numeric" step="1" value="${escapeHTML(state[id])}"><button type="button" data-step="1" aria-label="${t('Increase','Aumentar')}">${icon('plus')}</button></div></div>`;
+const imageSet=src=>src.replace('.webp','-800.webp')+' 800w, '+src+' 1440w';
+function figure(alt){
+  const src=areaPhotos[state.zone]||photo;
+  return `<img src="${src}" srcset="${imageSet(src)}" sizes="(max-width: 820px) 100vw, (max-width: 1600px) 50vw, 800px" width="1440" height="960" alt="${escapeHTML(alt)}" decoding="async" fetchpriority="high">`;
+}
+function bottom(label,questions,partner){
+  return `<section class="bottom wrap" id="faq"><div><h2>${label}</h2></div><div>${questions.map(([title,copy])=>`<details><summary>${title}${icon('plus')}</summary><p>${copy}</p></details>`).join('')}</div></section>`;
+}
+function draw(selected=false){
+  document.documentElement.lang=lang;
+  app.innerHTML=page();
+  app.querySelectorAll('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();const target=$(a.getAttribute('href').slice(1));if(target){target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'start'})}});
+  app.querySelectorAll('[data-lang]').forEach(el=>el.onclick=()=>{if(el.dataset.lang!==lang){lang=el.dataset.lang;try{localStorage.setItem(languageKey,lang)}catch(_){}draw(true);app.querySelector('[data-lang="'+lang+'"]').focus({preventScroll:true})}});
+  app.querySelectorAll('[data-field]').forEach(el=>el.oninput=el.onchange=()=>{state[el.id]=el.value;refresh()});
+  app.querySelectorAll('[data-step]').forEach(el=>el.onclick=()=>{
+    const box=el.parentElement.querySelector('input');
+    box.value=String(Math.min(Number(box.max),Math.max(1,(+box.value||0)+Number(el.dataset.step))));
+    box.dispatchEvent(new Event('input'))
   });
+  if(typeof activate==='function')activate();
+  $('start').onclick=()=>{if($('start').disabled)return;showQuote()};
+  refresh();
+  document.querySelectorAll('[data-en][data-es]').forEach(el=>el.textContent=el.dataset[lang]);
+  const desc=document.querySelector('meta[name="description"]');
+  if(desc)desc.content=desc.getAttribute('data-meta-'+lang);
+  syncLanguageLinks(lang,selected);
+  renderedSearch=location.search;
+  try{installSharing(lang)}catch(_){}
+}
+
+const state={petCount:'1',serviceTier:route==='tocumen'?'tocumen_clearance':'clearance_and_transfer',origin:route==='ca'?FIELDS.origin[1]:route==='us'?FIELDS.origin[0]:'',destination:'',arrivalDate:'',petType:'',fullName:''};
+const partner='Panama International Movers';
+const logo='<svg viewBox="0 0 52 46" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 38c1-6 0-10-2-14C4 11 17 3 27 6c7 2 7 9 13 9h6c4 12-4 16-16 15v8M10 19C-3 38 16 39 19 25l2-10"/><circle cx="31" cy="16" r="2" fill="currentColor" stroke="none"/><path d="m42 16 4 4M12 40h19" stroke="#e46430"/></svg>';
+const serviceNames=()=>t(['Airport clearance','Clearance + ride','Door to door'],['Solo trámites','Trámites + viaje','Puerta a puerta']);
+function page(){
+ const title=({us:t('From the US <span>to Panama.</span>','De EE. UU. <span>a Panamá.</span>'),ca:t('From Canada <span>to Panama.</span>','De Canadá <span>a Panamá.</span>'),tocumen:t('Landing at <span>Tocumen?</span>','¿Llegas a <span>Tocumen?</span>'),road:t('Boquete or <span>Coronado?</span>','¿Boquete o <span>Coronado?</span>')})[route];
+ return `<header class="top wrap"><a href="/" class="brand">${logo}Panama Pet Import</a><a href="#plans">${t('Compare services','Comparar servicios')}</a><a href="#faq">${t('Travel questions','Preguntas')}</a>${languages()}</header>
+ <main class="petMain"><section class="petHero wrap"><div class="petText">
+ <h1>${title||t('Flying to Panama <span>with your pet?</span>','¿Vuelas a Panamá <span>con tu mascota?</span>')}</h1>
+ <p>${({road:t('Compare airport assistance with a ride from Tocumen to your new home.','Compara la asistencia en Tocumen con el traslado hasta tu nueva casa.'),tocumen:t('Already have a ride? Start with airport clearance and document review.','¿Ya tienes transporte? Empieza por la revisión de documentos y el trámite de llegada.'),us:t('Plan airport pickup and your next drive. Add your arrival date to get a paperwork reminder.','Planea la recogida y el traslado. Agrega tu fecha de llegada para ver cuándo revisar los documentos.'),ca:t('Compare help at Tocumen with a full move from Canada for your dog or cat.','Compara la asistencia en Tocumen con el traslado completo de tu mascota desde Canadá.')})[route]||t('Plan for the cost of getting your dog or cat from Tocumen Airport to your new front door.','Calcula cuánto te puede costar llevar a tu perro o gato desde Tocumen hasta tu nueva casa.')}</p></div>
+ <figure>${figure(t('Illustration of a retriever at the door of a travel kennel','Ilustración de un perro en la puerta de su jaula de viaje'))}
+ <svg class="route" viewBox="0 0 190 90" fill="none" aria-hidden="true"><path d="M4 73C56 92 112 37 80 32S79 106 168 16" stroke="currentColor" stroke-width="2.5" stroke-dasharray="5 5" stroke-linecap="round"/><g transform="translate(147 1) scale(1.4)">${icons.plane}</g></svg></figure>
+ </section>
+ <section id="calculator" class="ticket wrap">
+ <div class="booking">${pick('serviceTier',t('Help needed','Servicio'),serviceNames())}${number('petCount',t('Pets','Mascotas'),8)}</div>
+ <div class="cost"><div><span>${t('Estimated budget','Costo estimado')}</span><div class="price" aria-live="polite"><span id="price"></span><small>USD</small></div></div><p id="reserve"></p></div>
+ <div class="planIt">${cta(t('Get a travel quote','Pedir cotización'))}<p>${t('Review your request before sending.','Revisa tu solicitud antes de enviarla.')}</p></div></section>
+ <section class="wrap plans" id="plans"><div><h2>${t('What kind of help do you need?','¿Qué ayuda necesitas?')}</h2><p>${t('Compare budgets for your pet count. Confirm what’s included in writing.','Compara los rangos para tus mascotas. Confirma por escrito qué incluyen.')}</p></div>
+ <div class="levels" id="pricing">${serviceNames().map((n,i)=>`<button class="level" type="button" data-plan="${i}"><span><b>${n}</b><small>${t(['Documents and arrival clearance at Tocumen.','Airport clearance plus a ride to your destination in Panama.','Ask for a breakdown of flights, crate, pickup and delivery.'],['Documentos y trámite de llegada en Tocumen.','Trámites de llegada y transporte hasta tu destino en Panamá.','Pide un desglose de vuelos, jaula, recogida y entrega.'])[i]}</small></span><span id="cost${i}"></span>${icon('right')}</button>`).join('')}</div></section>
+ <section class="depart wrap"><span>${t('Leaving Panama with a pet?','¿Sales de Panamá con tu mascota?')}</span><button id="depart">${t('Ask for a departure review','Pedir revisión de salida')} ${icon('right')}</button></section>
+ ${bottom(t('Before your flight','Antes del vuelo'),[
+ [t('Does this cover the flight?','¿Incluye el vuelo?'),t('Airport clearance and ground transfer estimates exclude airfare. For a door-to-door move, ask for a written breakdown of the flight, crate and handling.','El trámite en el aeropuerto y el traslado terrestre excluyen el pasaje aéreo. Si eliges puerta a puerta, pide el detalle de vuelo, jaula y manejo.')],
+ [t('What if I don’t have a date yet?','¿Y si todavía no tengo fecha?'),t('Use the range now. Once you have a target arrival date, enter it in the trip planner to see when to review the paperwork with your provider.','Puedes ver el costo ahora. Cuando tengas una fecha tentativa de llegada, ponla en el plan para ver cuándo revisar los documentos con el proveedor.')],
+ [t('Who can see my itinerary?','¿Quién puede ver mi itinerario?'),t('You can check costs without a name or phone number. If you send a request and authorize sharing, Panama Pet Import Network can share your itinerary and WhatsApp number with Panama International Movers. Availability needs confirmation.','No necesitas dar tu nombre ni teléfono para ver el costo. Si envías la solicitud y das permiso, la red puede compartir tu itinerario y número de WhatsApp con Panama International Movers. La disponibilidad está por confirmar.')]],'Panama Pet Import Network')}</main>`;
+}
+function activate(){
+  $('depart').onclick=()=>showQuote(true);
+  document.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>{state.serviceTier=FIELDS.serviceTier[+b.dataset.plan];$('serviceTier').value=state.serviceTier;refresh();$('serviceTier').focus({preventScroll:true});document.querySelector('.ticket').scrollIntoView({block:'center'})});
+}
+function refresh(){
+  const valid=$('petCount').validity.valid;
+  $('start').disabled=!valid;
+  const r=calculatePetImport(state.petCount,state.serviceTier,'');
+  $('price').textContent=valid?range(r.minTotal,r.maxTotal):'—';
+  if($('price').classList)$('price').classList.toggle('wide',$('price').textContent.length>14);
+  $('reserve').textContent=valid?t('Includes '+money(r.govFees)+' set aside for fees.','Incluye '+money(r.govFees)+' de reserva para trámites.'):t('Enter 1 to 8 pets.','Indica de 1 a 8 mascotas.');
+  FIELDS.serviceTier.forEach((id,i)=>{let cost=calculatePetImport(state.petCount,id,'');$('cost'+i).textContent=valid?range(cost.minTotal,cost.maxTotal):'—';$('cost'+i).parentElement.setAttribute('aria-pressed',state.serviceTier===id)});
+}
+function brief(){return state.petCount+' '+t(+state.petCount===1?'pet':'pets',+state.petCount===1?'mascota':'mascotas')+' · '+serviceNames()[FIELDS.serviceTier.indexOf(state.serviceTier)]}
+function fields(){return pick('origin',t('Traveling from','Origen'),values('origin'),'',true)+pick('destination',t('Destination in Panama','Destino en Panamá'),values('destination'),'',true)+pick('petType',t('Pet & travel mode','Mascota y transporte'),values('petType'),'',true)+`<label class="pick"><span>${t('Target arrival','Llegada prevista')}</span><input required type="date" id="arrivalDate" data-field min="${addDays('',0)}" max="9999-12-31" value="${escapeHTML(state.arrivalDate)}"></label><p id="timeline" class="note" aria-live="polite" hidden></p><label class="pick full"><span>${t('First name','Nombre')}</span><input type="text" data-field id="fullName" required maxlength="100" autocomplete="off" placeholder="${t('Your first name','Tu nombre')}" value="${escapeHTML(state.fullName)}"></label>`}
+function timeline(){
+  const el=$('timeline'), d=$('arrivalDate');
+  if(!d)return;
+  el.hidden=!d.validity.valid;
+  if(!d.validity.valid)return;
+  const review=calculatePetImport(state.petCount,state.serviceTier,d.value).reviewDate;
+  const date=new Intl.DateTimeFormat(t('en-US','es-PA'),{dateStyle:'long',timeZone:'UTC'}).format(new Date(review+'T12:00:00Z'));
+  el.textContent=review>addDays('',0)?t('Suggested paperwork review with the provider on '+date+'.','Revisión sugerida con el proveedor el '+date+'.'):t('Check the timing with your provider today.','Confirma hoy las fechas con tu proveedor.');
+}
+
+// The intake service recognizes these exact lines. A click never records a case.
+function validName(value) {
+  return value.trim() && value.length<=100 && !/(?:PET|INSP|GAS|SOLAR)-[0-9]{6,8}-|[\u0000-\u001f\u007f-\u009f\u2028\u2029\[\]]/i.test(value);
+}
+function termsFor(depart) {
+  return depart ? t('I want a reply on this WhatsApp line. I do not authorize sharing my details with third parties.','Quiero recibir la respuesta en este WhatsApp. No autorizo compartir mis datos con terceros.') : SPEC[lang].terms;
+}
+function buildDraft(depart=false, reference='') {
+  if(!configured()) return '';
+  const day = new Date(Date.now()-5*3600000).toISOString().slice(0,10).replaceAll('-','');
+  const ref = reference || prefix+'-'+day+'-'+Array.from(crypto.getRandomValues(new Uint8Array(kind==='pet'?5:4)), b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();
+  if(depart) return kind!=='pet'?'':t('Please review a request to travel with my pet from Panama','Solicito revisión manual para viajar con mi mascota desde Panamá')+' ('+ref+').\n'+termsFor(true);
+  if(!Object.entries(FIELDS).every(([field,choices])=>choices.includes(state[field]))) return '';
+  const spec=SPEC[lang];
+  if(kind==='pet'){
+    if(!validName(state.fullName)||!(Number.isInteger(+state.petCount)&&+state.petCount>=1&&+state.petCount<=8))return '';
+    const r=calculatePetImport(state.petCount,state.serviceTier,state.arrivalDate);
+    if(!r.arrivalDate || r.arrivalDate<addDays('',0))return '';
+    const estimate=money(r.minTotal)+' - '+money(r.maxTotal)+' USD';
+    const lines=lang==='es' ? [
+      'Hola, solicito cotización para importar mascota(s) a Panamá ('+ref+').',
+      'Nombre: '+state.fullName.trim(),'Origen: '+state.origin+' → Destino: '+state.destination,
+      'Mascotas: '+r.petCount+' ('+state.petType+')','Fecha vuelo: '+r.arrivalDate,
+      'Servicio: '+state.serviceTier,'Estimado: '+estimate
+    ] : [
+      'Hi, requesting a Panama pet import & Tocumen clearance quote ('+ref+').',
+      'Name: '+state.fullName.trim(),'Route: '+state.origin+' -> '+state.destination,
+      'Pets: '+r.petCount+' ('+state.petType+')','Target arrival: '+r.arrivalDate,
+      'Service: '+state.serviceTier,'Estimate: '+estimate
+    ];
+    return [...lines,requestSource,'[PET-V1|'+ref+'|'+lang+'] '+spec.terms].join('\n');
+  }
+  if(kind==='gas' && !(Number.isInteger(+state.units)&&+state.units>=1&&+state.units<=500))return '';
+  const lines=spec.fields.map(({id,label})=>label+': '+(id==='units'?String(+state.units):val(id)));
+  return [spec.start+' ('+ref+').',...lines,requestSource,spec.marker+spec.terms].join('\n');
+}
+function showQuote(depart=false) {
+  const pet=kind==='pet',gas=kind==='gas',terms=termsFor(depart);
+  const title=depart?t('Leaving Panama','Salida de Panamá'):pet?t('Your travel plans','Tu plan de viaje'):gas?t('Test details','Datos de la prueba'):t('Your inspection','Tu inspección');
+  const explanation=depart?t('Departures need a separate review. The arrival budget does not apply.','Las salidas se revisan por separado. El costo de llegada no aplica.'):brief();
+  const extra=pet&&!depart?t('Your request goes to Panama Pet Import Network. We must confirm provider availability before sharing your itinerary.','Tu consulta llega a Red Importación de Mascotas Panamá. Debemos confirmar disponibilidad antes de compartir tu itinerario.'):'';
+  drawer.innerHTML=`<div class="sheetHeader"><b>${t('Request a quote','Pedir cotización')}</b><button class="drawer-close" type="button" aria-label="${t('Close','Cerrar')}">${icon('close')}</button></div>
+  <div class="sheet"><h2 id="dtitle">${title}</h2>
+  <div class="summary"><span>${escapeHTML(explanation)}</span>${depart?'':'<strong>'+$('price').textContent+' USD</strong>'}</div>
+  <form id="request" autocomplete="off"><div class="morefields">${depart?'':fields()}</div>
+  ${extra?'<p class="note">'+extra+'</p>':''}
+  <label class="consent"><input type="checkbox" id="agree" required><span>${escapeHTML(terms)}</span></label>
+  <p role="alert" id="issue" hidden></p>
+  <button type="submit" class="primary">${icon('chat')}${t('Review WhatsApp draft','Revisar borrador de WhatsApp')}${icon('right')}</button>
+  <p class="note">${t('No payment or booking here. You choose whether to send.','Sin cobros ni reservas aquí. Tú decides si lo envías.')}</p></form>
+  <div id="draft" hidden><h3 class="draftHeading" tabindex="-1">${t('One step left','Falta un paso')}</h3>
+  <p class="note">${t('Open WhatsApp and tap Send to deliver your request. Nothing has been sent yet.','Abre WhatsApp y pulsa Enviar para entregar tu solicitud. Todavía no se ha enviado.')}</p>
+  <a class="primary wa-link" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${icon('chat')}${t('Open WhatsApp','Abrir WhatsApp')}${icon('right')}</a>
+  <button type="button" id="edit">${t('Edit details','Editar datos')}</button>
+  <details open><summary>${t('Your WhatsApp message','Tu mensaje de WhatsApp')}${icon('plus')}</summary><p id="message" dir="auto"></p></details></div></div>`;
+  drawer.querySelector('.drawer-close').onclick=()=>drawer.close();
+  const consent=$('agree'),req=$('request'),draft=$('draft'),link=draft.querySelector('a'),error=$('issue');
+  const statement=drawer.querySelector('.consent span');
+  let approved='', prepared='', number='';
+  function snapshot(){
+    if(!configured()||!drawer.open||statement.textContent!==termsFor(depart))return '';
+    if(!depart){
+      for(const el of document.querySelectorAll('[data-field]')){
+        if(!el.validity.valid||state[el.id]!==el.value)return '';
+        if(el.tagName==='SELECT'&&req.contains(el)&&el.selectedOptions[0]?.textContent!==val(el.id))return '';
+      }
+      if(gas&&FIELDS.propType[+document.querySelector('[name=gasType]:checked')?.value]!==state.propType)return '';
+      if(pet&&(!validName(state.fullName)||state.arrivalDate<addDays('',0)))return '';
+    }
+    return JSON.stringify([lang,cfg.whatsappNumber,depart,terms,depart?{}:state]);
+  }
+  function clear(){
+    approved=prepared=number='';
+    consent.checked=false;
+    link.removeAttribute('href');
+    $('message').textContent='';
+    req.hidden=false;draft.hidden=true;error.hidden=true;
+  }
+  function fail(){
+    clear();
+    error.textContent=t('Check the details and confirm permission again.','Revisa los datos y confirma la autorización de nuevo.');
+    error.hidden=false;error.scrollIntoView({block:'nearest'});
+  }
+  function review(){
+    if(pet&&!depart){
+      const n=$('fullName');
+      n.setCustomValidity(n.value&&!validName(n.value)?t('Check your name.','Revisa el nombre.'):'');
+      $('arrivalDate').min=addDays('',0);
+      timeline();
+    }
+    if(gas){
+      const flag=$('review');
+      flag.hidden=!SPEC[lang].review_zones.includes(val('zone'));
+      flag.textContent=t('We must confirm coverage in this area before sharing your request.','Debemos confirmar la cobertura de esta zona antes de compartir tu solicitud.');
+    }
+  }
+  req.querySelectorAll('[data-field]').forEach(el=>{
+    el.oninput=el.onchange=()=>{if(state[el.id]!==el.value){state[el.id]=el.value;clear()}review()};
+  });
+  consent.onchange=()=>{if(!consent.checked)clear();else approved=snapshot()};
+  req.onreset=()=>drawer.close();
+  req.onsubmit=ev=>{
+    ev.preventDefault();review();
+    if(req.hidden)return;
+    if(!req.reportValidity()||!consent.checked||!approved||approved!==snapshot())return fail();
+    const msg=buildDraft(depart);
+    if(!msg||msg.length>1000)return fail();
+    number=cfg.whatsappNumber;
+    prepared='https://wa.me/'+number+'?text='+encodeURIComponent(msg);
+    $('message').textContent=msg;link.href=prepared;
+    req.hidden=true;draft.hidden=false;drawer.scrollTop=0;
+    draft.querySelector('h3').focus({preventScroll:true});
+  };
+  function check(e){
+    if(!consent.checked||!approved||approved!==snapshot()||!prepared||link.href!==prepared||cfg.whatsappNumber!==number||draft.hidden){
+      e.preventDefault();fail();
+    }
+  }
+  for(const ev of ['click','auxclick','contextmenu'])link.addEventListener(ev,check);
+  $('edit').onclick=()=>{clear();drawer.scrollTop=0;req.querySelector('select,input').focus({preventScroll:true})};
+  review();drawer.showModal();drawer.scrollTop=0;
+}
+function dismiss(){
+  if(drawer.open)drawer.close();
+  drawer.replaceChildren();
+}
+
+function boot(){
+  if(!configured()||!drawer||!drawer.showModal||!window.crypto?.getRandomValues||!app)return;
+  drawer.addEventListener('close',()=>{if(!drawer.open)drawer.replaceChildren()});
+  drawer.addEventListener('click',e=>{
+    if(e.target!==drawer)return;
+    const b=drawer.getBoundingClientRect();
+    if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)drawer.close();
+  });
+  window.addEventListener('pagehide',dismiss);
+  window.addEventListener('pageshow',e=>{if(e.persisted){dismiss();draw()}});
+  window.addEventListener('popstate',()=>{
+    dismiss();
+    if(location.search===renderedSearch)return;
+    lang=linkLanguage()||cfg.defaultLang;draw();
+  });
+  draw();
+  document.body.classList.add('ready');
+  const hash=location.hash.slice(1);
+  if(hash && $(hash))$(hash).scrollIntoView({block:'start'});
+}
+  boot();
 })();
